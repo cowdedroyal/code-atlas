@@ -1,0 +1,120 @@
+# Repository domain glossary. Written via `codeatlas glossary apply`.
+terms:
+  ScanReport:
+    what: 一次 scan 跑完交给调用方的收货单，里面记着重解析了几个文件、拿到多少符号与边、哪些文件解析失败，以及耗时。
+    shape: Python dataclass；扫描完成后汇总出来的计数、耗时、统计与失败清单
+    example: 自映射这次扫描得到 ScanReport(files=227, symbols=2160, edges=3686)，CLI 再把它打印成 JSON。
+    target: src/code_atlas/scan.py#ScanReport
+  FileEntry:
+    what: 文件发现阶段给每个候选文件贴的身份证，后面决定是否解析、用哪套语法以及增量扫描能否复用旧结果，全靠它。
+    shape: Python dataclass；单个文件的 POSIX 路径、大小、kind、lang、tier 与 mtime_ns
+    example: src/code_atlas/scan.py 被 classify 成 FileEntry(path='src/code_atlas/scan.py', kind='source', lang='python',
+      tier='1')。
+    target: src/code_atlas/discover.py#FileEntry
+  EXTRACTOR_VERSION:
+    what: 写进 facts_cache 的版本戳，提取器规则升级后即使源码没变，也逼着缓存失效并按新规则重新解析。
+    shape: int 常量；语法提取器输出格式的版本号
+    example: scan.py 把 (hash, EXTRACTOR_VERSION, json) 存进 facts_cache，版本不同就把文件放进 todo 重新 extract。
+    target: src/code_atlas/extract/__init__.py#EXTRACTOR_VERSION
+  facts_cache:
+    what: 每个已解析文件上一次产出的结构事实缓存，符号、调用、导入、语法错误都先在里面，避免每次扫描重开未变文件。
+    shape: SQLite 表；path → (hash, version, json) 三元组
+    example: 本次扫描里已缓存的 src/code_atlas/cli.py 若 hash 与版本都没变，scan 直接反序列化旧 facts 并增加 reused 计数。
+  anchor_hash:
+    what: 摘要、关系和卡片认代码时比对的锚点，专门消除 Windows 与 Linux 换行差异造成的假过期。
+    shape: str；把源码里的 CRLF/CR 统一成 LF 后算出的 SHA-1
+    example: store.py 写文件时保存 anchor_hash，semantic/changeset.py 的 confirm 用它判断旧说明是否该刷新。
+  Semantic:
+    what: 把 .codemap 里所有人工语义一次性读进内存的统一对象，校验器先改这份副本，成功了才原子写回磁盘。
+    shape: Python dataclass；config、regions、rules、notes、relations、tours 的内存快照
+    example: changeset.validate 返回 report, sem, counts，其中 sem 就装着本次打算写入的 11 个区域和 25 条关系。
+    target: src/code_atlas/semantic/store.py#Semantic
+  REGION_PREFIX:
+    what: 区分「语义区域节点」和「文件路径节点」的前缀，地图、变更集和锚点校验看到它就去 regions 表里查，而不是去 SQLite 查文件。
+    shape: str 常量，值是 'region:'
+    example: relations.jsonl 里写 src='region:cli-entry'，viewer 才会在 L0 画一条带标签的区域连线。
+    target: src/code_atlas/semantic/store.py#REGION_PREFIX
+  effective_regions:
+    what: 把 agent 写的归属规则应用到当前文件清单，大区域还会自动按目录拆成布局小组；没归上的文件集中到未归属区，缺口一眼可见。
+    shape: 函数；输入 mapped 文件、Semantic 与依赖权重，输出 regions、assign、secondary 三组映射
+    example: 本次 35 条 assign 规则让 effective_regions 得到 assigned=181、unassigned=0 的中文地图。
+    target: src/code_atlas/semantic/regions.py#effective_regions
+  evidence_hash:
+    what: 给每条语义关系里的源码证据按当时内容盖章，代码一改就与旧章不符，agenda 会把关系标成待复核。
+    shape: 函数；把 evidence 的符号正文或 path:start-end 行段压成短 SHA-1
+    example: 关系「CLI 触发站点构建」的 evidence 是 cli.py:342-371，changeset.apply 会为这段源码算 evidence_hash。
+    target: src/code_atlas/semantic/changeset.py#evidence_hash
+  anchor_hashes:
+    what: 一张讲解卡落库时，把它解释的每个函数/文件当时的内容哈希一起记下；函数改了，卡片显示待复核但不会悄悄丢掉。
+    shape: dict[str, str]；卡片锚点 ID 到当时源码哈希的映射
+    example: 'apply_card 执行 manifest.update({''anchor_hashes'': hashes, ''run'': run, ''at'': at}) 后再写 card.yaml。'
+  CodeUnitEvidence:
+    what: 右栏 B = f(A) 流向图的一块积木：它把一个具体函数这次读进什么、写出什么、对应哪几行源码说清楚，而不是只放一句解释。
+    shape: TypeScript interface；一个最小符号单位的 target、call、gist、in、out、steps
+    example: UnitFlow 接收 CodeUnitEvidence[]，逐个画成输入框到调用式再到输出框的证据链。
+    target: frontend/src/types.ts#CodeUnitEvidence
+  IoBox:
+    what: 右栏里一个变量的对象框。默认只摊开当前函数直接读写的字段，其余字段收进「完整字段」按钮，避免一个胖对象刷屏。
+    shape: TypeScript interface；var、type、type_target、rows、more
+    example: 相邻单位的 IoBox 若都叫 spec 且后者只有一个输入框，UnitFlow 的 chained 会让箭头直接连过去。
+    target: frontend/src/types.ts#IoBox
+  IoRow:
+    what: 对象框里的一行真值；复合值通过 sub 展开，mark 点出最该看的输出，schema 标记是从类定义自动补齐的字段签名。
+    shape: TypeScript interface；k、v、sub、n、mark、schema
+    example: '_io_rows 把 fields 里的 {v: ''summary'', sub: {ok: True}} 编成 IoRow，前端 Row 给 sub 一个可点开的按钮。'
+    target: frontend/src/types.ts#IoRow
+  UnitStep:
+    what: 一条讲解步骤绑定哪几行源码，以及这一步点亮了输入框/输出框里的哪些字段；读者点它才展开对应源码。
+    shape: TypeScript interface；text、target、lines、reads、writes
+    example: UnitFlow 的 litFor 用 activeStep.reads 与 activeStep.writes 生成 litKeys，没被点到的字段会变暗。
+    target: frontend/src/types.ts#UnitStep
+  GlossaryTerm:
+    what: 一个仓库黑话的随身小抄，既说清内存里装什么、拿什么真例子，也能从字段名一键跳到定义符号。
+    shape: TypeScript interface；term、what、shape、example、target
+    example: Row 里 termFor(glossary, row.k) 命中 GlossaryTerm 后，点 uf-tip-jump 会执行 onOpen(term.target)。
+    target: frontend/src/types.ts#GlossaryTerm
+  unitsKey:
+    what: 换到另一帧讲解时用来判断「这不是刚才那组单位」，于是清空激活步骤和展开的源码，避免旧高亮粘在新图上。
+    shape: string；当前 units 的 target 用 '|' 连接成的身份串
+    example: UnitFlow 里 const unitsKey = units.map((u) => u.target).join('|')，useEffect 依赖它重置状态。
+  chained:
+    what: 省掉重复输入框的小判断：后一个单位只有一个输入，而且变量名与前一个输出相同，就直接从输出框往下画箭头。
+    shape: boolean[]；逐单位标记是否能接在上一个输出框后面
+    example: UnitFlow 里 cur.length === 1 && prev.some((b) => b.var === cur[0].var) 为真时，第 i 个单位不再画自己的 in 框。
+  dynamic_step_count:
+    what: 编译器用来堵住「只会亮灯的静态框图」的计数器；卡有 4 帧以上却少于 2 帧真变化，就直接报错不落库。
+    shape: int；一张卡里带 patch/append/badge/rows 等状态跳变的帧数
+    example: compile_one_spec 扫描 _DYNAMIC_KEYS，遇到 patch 或 badge 就执行 dynamic_step_count += 1。
+  auto_anchors:
+    what: 卡稿作者写对最小符号单位后，编译器自动把解释过的函数登记进 card.yaml，省掉手抄锚点也能让卡片挂到地图上。
+    shape: list[str]；从每帧 units[].target 去重收集出的锚点 ID
+    example: compile_one_spec 把 src/code_atlas/scan.py#scan 等 target 收进 auto_anchors，再合并进 manifest.anchors。
+  tour_at:
+    what: 决定读者沿带读路线走到这一站时，点「讲解这一步」会打开哪张卡；compile_specs 汇总时用这个值生成 tour 的 at。
+    shape: str；单张卡在自动架构漫游里挂靠的 path#Symbol、文件或 region:<id>
+    example: 'compile_specs 生成 steps 时写 {''at'': r[''tour_at''], ''text'': r[''tour_text''], ''card'': r[''id'']}。'
+  SCENE_MAX_STEPS:
+    what: 给左栏动画设上限，逼作者把一次机制讲成可停在任意一步的短片，而不是塞进一条十几分钟的长视频。
+    shape: int 常量 12；单张活体场景允许的最大点击步骤数
+    example: media.validate_scene 检查 steps 数量，超过 SCENE_MAX_STEPS 的卡在 bake_card 阶段就被打回。
+    target: src/code_atlas/explainer_kit/media.py#SCENE_MAX_STEPS
+  MAX_BYTES:
+    what: 阅读层要把卡片塞进沙箱 iframe 并随 git 流转，页面太大既难 review 也拖慢构建；套件和媒体另算预算。
+    shape: int 常量 120000；作者写的单卡 HTML 体积上限
+    example: pack.lint_card 发现 index.html 的作者内容 raw > MAX_BYTES 就返回 lint 错误，站点构建不会收录。
+    target: src/code_atlas/explainer_kit/pack.py#MAX_BYTES
+  CSP:
+    what: 卡页最前面的安全声明，只允许套件自己那段脚本运行，不给网络、存储、自定义脚本或外链资源开口子。
+    shape: str 模板；default-src 'none' 加按脚本内容哈希白名单
+    example: pack_html 把 _csp(scripts) 写进 meta http-equiv，且这段前缀位于任何作者字节之前。
+    target: src/code_atlas/explainer_kit/pack.py#CSP
+  SITE_MANIFEST:
+    what: 构建器标记这个目录里哪些文件是自己写的，后续重建只覆盖自己拥有的条目，免得误删用户放在旁边的东西。
+    shape: str 常量 '.codeatlas-site.json'；站点目录里的 owned entries 清单
+    example: 'build_site 收尾写 {''version'': 1, ''entries'': _written_entries()}，下次 _owned_entries 只认这些单段文件名。'
+    target: src/code_atlas/site.py#SITE_MANIFEST
+  PaneSizing:
+    what: 三栏布局算出来的结果，既给左右面板当前宽度，也给拖动上限；中间地图至少留一条能看清的通道。
+    shape: TypeScript interface；dockWidth、panelWidth、maxDockWidth、maxPanelWidth、aspect
+    example: computePaneSizing 在 1280×720 下返回 PaneSizing，并用 budget = w - minCenter - 24 防止两侧撞车。
+    target: frontend/src/paneLayout.ts#PaneSizing

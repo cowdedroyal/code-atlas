@@ -1,73 +1,57 @@
 # Logical regions of this repository. Written by agents via `codeatlas apply`; review like code.
 regions:
-- id: command-line
-  name: Command line
+- id: cli-entry
+  name: 命令入口与任务编排
   role: interface
-  responsibility: 'Every way in: commands for people (scan, build, serve) and for agents (outline, context, agenda,
-    apply).'
+  responsibility: 把外部命令参数翻译成扫描、语义写入、卡片编译与站点构建的调度动作。
   parent: null
-- id: structure-scanner
-  name: Structure scanner
-  role: orchestration
-  responsibility: Turns a working tree into a complete, current structure index, re-parsing only what changed.
+- id: source-discovery
+  name: 仓库发现与文件分类
+  role: foundation
+  responsibility: 决定哪些文件进入地图、属于何种语言与资产类别，并守住增量扫描的输入边界。
   parent: null
-- id: extraction
-  name: Per-file extraction
+- id: symbol-extraction
+  name: 语法提取与语言适配
   role: core
-  responsibility: Reads one file's syntax tree into symbols, imports and references, in any supported language.
+  responsibility: 把 Python、JS、TS、TSX 以及大纲型文件解析成稳定的符号、签名、源码范围和结构事实。
   parent: null
-- id: resolution
-  name: Cross-file resolution
+- id: reference-resolution
+  name: 引用解析与结构边生成
   role: core
-  responsibility: Turns names into edges between files and symbols, recording how sure each one is.
+  responsibility: 把导入、调用、继承、实例化等名字绑定到当前索引里的真实目标，形成可信的结构边。
   parent: null
 - id: structure-index
-  name: Structure index
+  name: 结构索引与图数据
   role: state
-  responsibility: Holds the scanned structure and derives importance and file-to-file weights from it.
+  responsibility: 持久化文件、符号、边、别名与扫描缓存，并把 SQLite 内容还原成布局和各命令共用的内存图。
   parent: null
-- id: semantic-layer
-  name: Semantic layer
-  role: state
-  responsibility: 'What agents know about the code: regions, notes, relations and tours, kept true as code changes.'
-  parent: null
-- id: semantic-store
-  name: Semantic store
-  role: state
-  responsibility: Reads and writes .codemap/ as reviewable text in a stable order.
-  parent: semantic-layer
-- id: changeset-rules
-  name: Changeset rules
-  role: core
-  responsibility: Decides whether a proposed change to the semantic layer is true to the code before it is written.
-  parent: semantic-layer
-- id: agent-views
-  name: Agenda and context
-  role: interface
-  responsibility: 'What an agent reads to decide its next step: the agenda, outlines, context of a region.'
-  parent: semantic-layer
-- id: map-builder
-  name: Map builder
-  role: core
-  responsibility: Turns the index and the semantic layer into a laid-out, chunked static site.
-  parent: null
-- id: viewer
-  name: Map viewer
-  role: presentation
-  responsibility: 'The zoomable map in the browser: regions, files, symbols, relations and tours.'
-  parent: null
-- id: agent-skill
-  name: Agent skill
+- id: semantic-authoring
+  name: 语义层校验与落库
   role: orchestration
-  responsibility: Teaches a coding agent how to divide a repository and keep its map true.
+  responsibility: 校验并写入中文区域、归属规则、摘要、关系、漫游与卡片的锚点，让人工语义可 review 且可回滚。
   parent: null
-- id: verification
-  name: Tests
-  role: tooling
-  responsibility: Fixture repositories and end-to-end checks for every layer.
+- id: card-pipeline
+  name: 讲解卡编译与代码锚定
+  role: orchestration
+  responsibility: 把单文件卡稿校验、锚定到最小符号单位、烘焙成活体场景，并统一汇总落库和生成带读路线。
   parent: null
-- id: project
-  name: Project and release
+- id: explainer-kit
+  name: 讲解呈现套件与安全打包
+  role: presentation
+  responsibility: 提供场景、媒体、CSP 与沙箱页面的组件和打包规则，让卡片离线可读又不执行作者脚本。
+  parent: null
+- id: static-site
+  name: 静态站点与布局导出
+  role: integration
+  responsibility: 把索引、语义、源码、卡片、生词本与查看器资源导出成无需后端即可浏览的分块站点。
+  parent: null
+- id: web-viewer
+  name: 浏览器地图与详情交互
+  role: presentation
+  responsibility: 在浏览器里绘制 L0–L2 地图、详情面板、术语提示、源码折叠和卡片左右分栏。
+  parent: null
+- id: verification-release
+  name: 回归验证与发布工程
   role: tooling
-  responsibility: Packaging, CI, PyPI releases and the workflow that publishes this map.
+  responsibility: 用测试、夹具、CI、前端构建与同步脚本守住扫描、语义、卡片和站点之间的契约。
   parent: null

@@ -1,0 +1,853 @@
+layout: grid
+nodes:
+- id: spec
+  row: 0
+  col: 0
+  kind: record
+  text: repo-blueprint.yaml
+  rows:
+  - 'steps: 7'
+  - 'dynamic_frames: 0'
+  - 'compiled_steps: 0'
+- id: frames
+  row: 0
+  col: 1
+  kind: list
+  text: 左栏状态队列
+  rows:
+  - 等待帧数据
+- id: scenejson
+  row: 1
+  col: 0
+  kind: record
+  text: blueprint.json
+  rows:
+  - 'nodes: 0'
+  - 'edges: 0'
+  - 'steps: 0'
+- id: gate
+  row: 1
+  col: 1
+  kind: box
+  text: lint 与卫生检查
+  sub: MAX_BYTES / detail
+- id: csp
+  row: 2
+  col: 0
+  kind: record
+  text: 打包后的页面头
+  rows:
+  - 'prefix: none'
+  - 'script_src: none'
+- id: browser
+  row: 2
+  col: 1
+  kind: chip
+  text: Chrome 几何
+  sub: 等待量框
+edges:
+- from: spec
+  to: frames
+  label: 数动态帧
+- from: frames
+  to: scenejson
+  label: 烤成数据
+- from: scenejson
+  to: gate
+  label: 查场景
+- from: gate
+  to: csp
+  label: 套上 CSP
+- from: csp
+  to: browser
+  label: 浏览器量框
+steps:
+- title: 1. 七帧卡稿先被点数，谁真跳变一目了然
+  detail: 先别急着想浏览器，`compile_one_spec` 像个点名的人，把 `repo-blueprint.yaml` 读成字典后逐帧看有没有 `patch`、`append` 或 `badge`。七帧里有四帧真把状态表改了值，计数够数才继续。只把焦点灯挪来挪去的稿子，这时就得回去补剧情。像排话剧，演员得真的换道具，不是站原地被照一下。
+  focus:
+  - spec
+  - frames
+  active_edges:
+  - - spec
+    - frames
+  patch:
+    spec:
+      steps: '7'
+      dynamic_frames: '4'
+      compiled_steps: '7'
+  badge:
+    frames: ✓ 帧会动
+  code:
+    target: src/code_atlas/semantic/card_compile.py#compile_one_spec
+    units:
+    - target: src/code_atlas/semantic/card_compile.py#compile_one_spec
+      gist: 把一份 YAML 变成带动态帧计数的卡片报告
+      call: rep = compile_one_spec(repo, idx, spec_path, out_card_dir, nav_items=nav_items, browser=True)
+      in:
+      - var: spec_path
+        rows:
+        - k: name
+          v: '''repo-blueprint.yaml'''
+        - k: text
+          v: '''id: repo-blueprint'''
+        type: Path
+      - var: scene_raw
+        rows:
+        - k: steps
+          v: '7'
+        - k: dynamic_keys
+          v: '''patch | append | badge'''
+      out:
+      - var: rep
+        rows:
+        - k: spec
+          v: dict(id='repo-blueprint', kind='blueprint')
+          sub:
+          - - id
+            - '''repo-blueprint'''
+          - - kind
+            - '''blueprint'''
+          - - order
+            - '0'
+        - k: dynamic_step_count
+          v: '4'
+          mark: true
+        - k: compiled_steps
+          v: '7'
+        - k: ok
+          v: 'True'
+        more:
+        - k: compiled_dir
+          v: '''C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/_compiled/repo-blueprint'''
+        - k: browser
+          v: 'True'
+      steps:
+      - text: 先把卡稿读成字典
+        target: src/code_atlas/semantic/card_compile.py#compile_one_spec
+        lines:
+        - 676
+        - 676
+        reads:
+        - name
+        - text
+        writes:
+        - spec
+      - text: 逐帧找状态跳变键
+        target: src/code_atlas/semantic/card_compile.py#compile_one_spec
+        lines:
+        - 708
+        - 709
+        reads:
+        - dynamic_keys
+        writes:
+        - dynamic_step_count
+      - text: 把真正变化的帧记下来
+        target: src/code_atlas/semantic/card_compile.py#compile_one_spec
+        lines:
+        - 709
+        - 709
+        reads:
+        - steps
+        writes:
+        - dynamic_step_count
+- title: 2. patch 和 append 变成逐帧行数据
+  detail: 状态跳变不能靠嘴说。`normalize_scene` 把每帧的 `patch` 按 key 找到记录行再改值，`append` 往列表尾部添一项，最后把这一帧的 rows 单独存好。于是左栏点下一步时，框里不是换颜色，而是数字和队列真往前走。像翻账本，每页都留下当时的余额。
+  focus:
+  - frames
+  - scenejson
+  active_edges:
+  - - frames
+    - scenejson
+  append:
+    frames: files 227 -> regions 11
+  badge:
+    scenejson: ↻ 正在归一行
+  code:
+    target: src/code_atlas/explainer_kit/media.py#normalize_scene
+    units:
+    - target: src/code_atlas/explainer_kit/media.py#normalize_scene
+      gist: 把作者写的跳变指令归一化成逐帧行数据
+      call: scene = normalize_scene(raw)
+      in:
+      - var: raw
+        rows:
+        - k: layout
+          v: '''layers'''
+        - k: nodes
+          v: '6'
+        - k: edges
+          v: '5'
+        - k: steps
+          v: '7'
+        - k: patch
+          v: '{v: "{''state'': {''files'': ''227''}}", sub: {state: "{''files'': ''227'', ''symbols'': ''2160''}"}}'
+        - k: append
+          v: '{v: "{''cards'': ''语义层通过 validate''}", sub: {cards: "''语义层通过 validate''"}}'
+      out:
+      - var: scene
+        rows:
+        - k: nodes
+          v: '6'
+        - k: edges
+          v: '5'
+        - k: steps
+          v: '7'
+        - k: rows
+          v: 7 compiled row snapshots
+          sub:
+          - - '[0]'
+            - '{''state'': [{''k'': ''files'', ''v'': ''227''}]}'
+          - - '[1]'
+            - '{''cards'': [{''k'': None, ''v'': ''语义层通过 validate''}]}'
+          mark: true
+      steps:
+      - text: 取出这一帧要改的值
+        target: src/code_atlas/explainer_kit/media.py#normalize_scene
+        lines:
+        - 1264
+        - 1264
+        reads:
+        - patch
+        writes:
+        - rows
+      - text: 取出这一帧要加的项
+        target: src/code_atlas/explainer_kit/media.py#normalize_scene
+        lines:
+        - 1283
+        - 1283
+        reads:
+        - append
+        writes:
+        - rows
+      - text: 把归一化帧放进场景
+        target: src/code_atlas/explainer_kit/media.py#normalize_scene
+        lines:
+        - 1410
+        - 1410
+        reads:
+        - steps
+        - patch
+        writes:
+        - steps
+    - target: src/code_atlas/explainer_kit/media.py#bake_scene
+      gist: 把归一化并校验过的场景写成媒体清单
+      call: baked = bake_scene(card, name, cfg)
+      in:
+      - var: card
+        rows:
+        - k: name
+          v: '''repo-blueprint'''
+        - k: source
+          v: '''media/scenes/blueprint.yaml'''
+        type: Path
+      - var: args
+        rows:
+        - k: name
+          v: '''blueprint'''
+        - k: cfg
+          v: '{}'
+      out:
+      - var: baked
+        rows:
+        - k: kind
+          v: '''scene'''
+        - k: steps
+          v: '7'
+        - k: nodes
+          v: '6'
+        - k: written
+          v: '{''blueprint'': {''kind'': ''scene'', ''steps'': 7}}'
+          sub:
+          - - blueprint
+            - '''media/blueprint.json'''
+          - - nodes
+            - '6'
+          mark: true
+      steps:
+      - text: 先归一化再验结构
+        target: src/code_atlas/explainer_kit/media.py#bake_scene
+        lines:
+        - 1693
+        - 1693
+        reads:
+        - source
+        writes:
+        - nodes
+      - text: 把场景错误一次报清
+        target: src/code_atlas/explainer_kit/media.py#bake_scene
+        lines:
+        - 1694
+        - 1694
+        reads:
+        - name
+        writes:
+        - steps
+      - text: 写出 scene 媒体清单
+        target: src/code_atlas/explainer_kit/media.py#bake_scene
+        lines:
+        - 1700
+        - 1706
+        reads:
+        - name
+        - cfg
+        writes:
+        - written
+- title: 3. validate_scene 检查框、边和每帧是否真有内容
+  detail: 烘焙前还要过一遍 `validate_scene`。节点得有合法 id 和允许的形状，边要指到真实节点，每一帧要么改了东西要么把话说明白。六节点五条边的自映射场景，七帧都带着状态或口播，所以能烤成 `blueprint.json`。这步像量行李箱，超长超重的先拦下，别到机场才开包。
+  focus:
+  - scenejson
+  - gate
+  active_edges:
+  - - scenejson
+    - gate
+  patch:
+    scenejson:
+      nodes: '6'
+      edges: '5'
+      steps: '7'
+  badge:
+    gate: ✓ 形状合规
+  code:
+    target: src/code_atlas/explainer_kit/media.py#validate_scene
+    units:
+    - target: src/code_atlas/explainer_kit/media.py#validate_scene
+      gist: 把节点、边和逐帧变化验成可绘制的结构
+      call: errors = validate_scene(scene)
+      in:
+      - var: scene
+        rows:
+        - k: size
+          v: '[720, 300]'
+        - k: nodes
+          v: '6'
+        - k: edges
+          v: '5'
+        - k: steps
+          v: '7'
+        - k: changes
+          v: '''patch | badge | rows | active_edges'''
+      out:
+      - var: errors
+        rows:
+        - k: value
+          v: '[]'
+          mark: true
+        - k: nodes
+          v: '6'
+        - k: edges
+          v: '5'
+        - k: steps
+          v: '7'
+      steps:
+      - text: 节点数量先卡在允许范围
+        target: src/code_atlas/explainer_kit/media.py#validate_scene
+        lines:
+        - 1479
+        - 1480
+        reads:
+        - nodes
+        writes:
+        - value
+      - text: 每帧得改图或讲一句
+        target: src/code_atlas/explainer_kit/media.py#validate_scene
+        lines:
+        - 1656
+        - 1656
+        reads:
+        - changes
+        - steps
+        writes:
+        - value
+    - target: src/code_atlas/explainer_kit/media.py#bake_card
+      gist: 把卡声明的场景全部烤成随卡携带的媒体
+      call: baked = bake_card(out_card_dir, only=None, allow_run=None)
+      in:
+      - var: out_card_dir
+        rows:
+        - k: name
+          v: '''repo-blueprint'''
+        - k: media
+          v: '''media/scenes/blueprint.yaml'''
+        type: Path
+      - var: args
+        rows:
+        - k: only
+          v: None
+        - k: allow_run
+          v: None
+      out:
+      - var: baked
+        rows:
+        - k: ok
+          v: 'True'
+          mark: true
+        - k: written
+          v: '{''blueprint'': {''kind'': ''scene'', ''steps'': 7, ''nodes'': 6}}'
+          sub:
+          - - blueprint
+            - '''media/blueprint.json'''
+          - - steps
+            - '7'
+          - - nodes
+            - '6'
+        - k: name
+          v: '''repo-blueprint'''
+      steps:
+      - text: 收集需要烘焙的名字
+        target: src/code_atlas/explainer_kit/media.py#bake_card
+        lines:
+        - 1734
+        - 1734
+        reads:
+        - media
+        writes:
+        - written
+      - text: 逐个烤场景媒体
+        target: src/code_atlas/explainer_kit/media.py#bake_card
+        lines:
+        - 1750
+        - 1750
+        reads:
+        - name
+        - media
+        writes:
+        - written
+      - text: 返回写出的媒体表
+        target: src/code_atlas/explainer_kit/media.py#bake_card
+        lines:
+        - 1754
+        - 1754
+        reads:
+        - media
+        - name
+        writes:
+        - ok
+- title: 4. lint 把场景卫生和页面预算一起盯住
+  detail: '`lint_card` 先量作者写的页面有没有超过 120000 字节，再让 `_Scan` 把标签逐个过一遍。`lint_scene_hygiene` 还会数帧数、查边标签和 `detail` 长度，口播里堆两个分号也会被退稿。到了这一步，卡还只是数据和文字，谁想夹一段网络请求或事件属性，都在原文里留下了痕迹。'
+  focus:
+  - gate
+  - csp
+  active_edges:
+  - - gate
+    - csp
+  patch:
+    gate:
+      raw: '120000'
+      detail: '380'
+      semicolons: '1'
+  badge:
+    csp: ✓ lint 通过
+  code:
+    target: src/code_atlas/explainer_kit/pack.py#lint_card
+    units:
+    - target: src/code_atlas/explainer_kit/pack.py#lint_card
+      gist: 把清单、页面结构、媒体与体积合成 lint 问题表
+      call: problems = lint_card(card)
+      in:
+      - var: card
+        rows:
+        - k: name
+          v: '''repo-blueprint'''
+        - k: card_yaml
+          v: '''card.yaml'''
+        - k: index_html
+          v: '''index.html'''
+        - k: MAX_BYTES
+          v: '120000'
+        type: Path
+      out:
+      - var: problems
+        rows:
+        - k: value
+          v: '[]'
+          mark: true
+        - k: raw
+          v: '120000'
+        - k: MAX_BYTES
+          v: '120000'
+      steps:
+      - text: 先量作者页面字节
+        target: src/code_atlas/explainer_kit/pack.py#lint_card
+        lines:
+        - 838
+        - 838
+        reads:
+        - index_html
+        - MAX_BYTES
+        writes:
+        - raw
+      - text: 逐个标签跑结构扫描
+        target: src/code_atlas/explainer_kit/pack.py#lint_card
+        lines:
+        - 842
+        - 842
+        reads:
+        - card_yaml
+        - index_html
+        writes:
+        - value
+      - text: 追加场景卫生检查
+        target: src/code_atlas/explainer_kit/pack.py#lint_card
+        lines:
+        - 856
+        - 856
+        reads:
+        - name
+        writes:
+        - value
+    - target: src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene
+      gist: 把帧数、边标签和口播语气变成硬检查
+      call: problems = lint_scene_hygiene(card, manifest, scan)
+      in:
+      - var: manifest
+        rows:
+        - k: kind
+          v: '''blueprint'''
+        - k: id
+          v: '''repo-blueprint'''
+      - var: sc
+        rows:
+        - k: steps
+          v: '7'
+        - k: edges
+          v: '5'
+        - k: detail_chars
+          v: '210'
+      out:
+      - var: problems
+        rows:
+        - k: value
+          v: '[]'
+          mark: true
+        - k: steps
+          v: '7'
+        - k: detail_chars
+          v: '210'
+      steps:
+      - text: 主骨架帧数落在四到十
+        target: src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene
+        lines:
+        - 671
+        - 671
+        reads:
+        - kind
+        - steps
+        writes:
+        - value
+      - text: 口播别超过 380 字
+        target: src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene
+        lines:
+        - 731
+        - 732
+        reads:
+        - detail_chars
+        writes:
+        - value
+      - text: 别用多个分号堆句子
+        target: src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene
+        lines:
+        - 733
+        - 737
+        reads:
+        - detail_chars
+        writes:
+        - value
+- title: 5. CSP 先于作者字节，只给套件脚本开门
+  detail: '`pack_html` 把媒体清单转成一段 JSON，再把 `doctype`、语言和 CSP 拼在所有作者内容前面。脚本白名单按套件内容算哈希，作者自己写的 `script` 没这串哈希就跑不起来。`_Scan._start`
+    更早一步，见到危险标签、事件属性或指向外面的链接就直接记错。像进门先过安检，口袋里的东西再花哨也带不进闸机。'
+  focus:
+  - csp
+  - browser
+  active_edges:
+  - - csp
+    - browser
+  patch:
+    csp:
+      prefix: '''<!doctype html>'''
+      script_src: '''sha256 kit'''
+  badge:
+    browser: ✓ 只读数据
+  code:
+    target: src/code_atlas/explainer_kit/pack.py#pack_html
+    units:
+    - target: src/code_atlas/explainer_kit/pack.py#pack_html
+      gist: 把作者页面变成 CSP 在最前面的自包含页面
+      call: page = pack_html(html, manifest, media, kit=True)
+      in:
+      - var: html
+        rows:
+        - k: ex_scene
+          v: '''atlas-media:blueprint'''
+        - k: kit_css
+          v: '''atlas-kit:1.css'''
+        - k: kit_js
+          v: '''atlas-kit:1.js'''
+      - var: manifest
+        rows:
+        - k: id
+          v: '''repo-blueprint'''
+        - k: language
+          v: '''zh'''
+        - k: kind
+          v: '''blueprint'''
+      - var: media
+        rows:
+        - k: blueprint
+          v: '''media/blueprint.json'''
+        - k: registry
+          v: 'True'
+      out:
+      - var: page
+        rows:
+        - k: prefix
+          v: prefix + html
+          sub:
+          - - <!doctype html>
+            - 'True'
+          - - Content-Security-Policy
+            - '''sha256 kit'''
+          - - html lang
+            - '''zh'''
+        - k: script_src
+          v: '''sha256 kit'''
+          mark: true
+        - k: page
+          v: '''<!doctype html><html lang="zh">'''
+        more:
+        - k: CSP
+          v: '''default-src none'''
+        - k: MEDIA_SCHEME
+          v: '''atlas-media:'''
+      steps:
+      - text: 把媒体清单转义后注入
+        target: src/code_atlas/explainer_kit/pack.py#pack_html
+        lines:
+        - 921
+        - 921
+        reads:
+        - blueprint
+        - registry
+        writes:
+        - script_src
+      - text: 先拼 doctype 和语言头
+        target: src/code_atlas/explainer_kit/pack.py#pack_html
+        lines:
+        - 929
+        - 929
+        reads:
+        - language
+        - id
+        writes:
+        - prefix
+      - text: CSP 前缀盖在作者页前面
+        target: src/code_atlas/explainer_kit/pack.py#pack_html
+        lines:
+        - 936
+        - 936
+        reads:
+        - language
+        - ex_scene
+        writes:
+        - page
+    - target: src/code_atlas/explainer_kit/pack.py#_Scan._start
+      gist: 把作者标签逐个扫成危险标签与外链错误
+      call: scan = _Scan()._start(tag, attrs, self_closing)
+      in:
+      - var: tag
+        rows:
+        - k: value
+          v: '''script'''
+        - k: forbidden
+          v: '''iframe | object | video'''
+      - var: attrs
+        rows:
+        - k: onclick
+          v: '''custom()'''
+        - k: href
+          v: '''atlas://src/code_atlas/scan.py#scan'''
+        - k: src
+          v: '''atlas-media:blueprint'''
+      - var: self_closing
+        rows:
+        - k: value
+          v: 'False'
+      out:
+      - var: errors
+        rows:
+        - k: value
+          v: '[]'
+          mark: true
+        - k: tag
+          v: '''script'''
+        - k: src
+          v: '''atlas-media:blueprint'''
+      steps:
+      - text: 危险标签直接记错
+        target: src/code_atlas/explainer_kit/pack.py#_Scan._start
+        lines:
+        - 158
+        - 159
+        reads:
+        - value
+        - forbidden
+        writes:
+        - value
+      - text: 事件属性也不放行
+        target: src/code_atlas/explainer_kit/pack.py#_Scan._start
+        lines:
+        - 163
+        - 164
+        reads:
+        - onclick
+        writes:
+        - value
+      - text: 只认规范套件脚本
+        target: src/code_atlas/explainer_kit/pack.py#_Scan._start
+        lines:
+        - 175
+        - 176
+        reads:
+        - value
+        - src
+        writes:
+        - value
+- title: 6. 无头浏览器最后量一遍，卡才敢进站点
+  detail: '`validate_card` 把清单、锚点、媒体和 lint 结果合起来，再请 `audit_card_browser` 真开一次无头浏览器。它会把打包页摆出来，看文字和框有没有挤在一起。本机没装 Chrome
+    时只给一句跳过提醒，其他检查照样算数。走完这圈，五张卡就能安心进 `.codemap`，静态站点再带着它们出门。'
+  focus:
+  - browser
+  - csp
+  active_edges:
+  - - csp
+    - browser
+  patch:
+    browser:
+      geometry: '''ok'''
+      warnings: '''none'''
+  badge:
+    browser: ✓ 几何通过
+  code:
+    target: src/code_atlas/semantic/explainers.py#validate_card
+    units:
+    - target: src/code_atlas/semantic/explainers.py#validate_card
+      gist: 把锚点、lint 与几何结果合成最终校验报告
+      call: validation = validate_card(repo, out_card_dir, idx=idx, browser=True)
+      in:
+      - var: out_card_dir
+        rows:
+        - k: card_yaml
+          v: '''card.yaml'''
+        - k: index_html
+          v: '''index.html'''
+        - k: anchors
+          v: '12'
+        type: Path
+      - var: args
+        rows:
+        - k: browser
+          v: 'True'
+        - k: errors
+          v: '[]'
+      out:
+      - var: validation
+        rows:
+        - k: ok
+          v: 'True'
+          mark: true
+        - k: errors
+          v: '[]'
+        - k: anchors
+          v: '12'
+        - k: warnings
+          v: '[]'
+      steps:
+      - text: 先收下 lint 的问题表
+        target: src/code_atlas/semantic/explainers.py#validate_card
+        lines:
+        - 201
+        - 201
+        reads:
+        - card_yaml
+        - index_html
+        writes:
+        - errors
+      - text: 再收浏览器几何结果
+        target: src/code_atlas/semantic/explainers.py#validate_card
+        lines:
+        - 248
+        - 248
+        reads:
+        - browser
+        writes:
+        - errors
+      - text: 没错误才算整卡通过
+        target: src/code_atlas/semantic/explainers.py#validate_card
+        lines:
+        - 254
+        - 254
+        reads:
+        - errors
+        - anchors
+        writes:
+        - ok
+    - target: src/code_atlas/explainer_kit/pack.py#audit_card_browser
+      gist: 用真实浏览器几何结果判断卡片是否挤在一起
+      call: berrs, bwarns = audit_card_browser(card, timeout=45)
+      in:
+      - var: card
+        rows:
+        - k: index_html
+          v: '''index.html'''
+        - k: ex_scene
+          v: '''blueprint'''
+        type: Path
+      - var: args
+        rows:
+        - k: timeout
+          v: '45'
+      out:
+      - var: geometry
+        rows:
+        - k: berrs
+          v: '[]'
+          mark: true
+        - k: bwarns
+          v: '[]'
+        - k: payload
+          v: dict(cards=1, skipped=False)
+          sub:
+          - - cards
+            - '1'
+          - - skipped
+            - 'False'
+          - - issues
+            - '[]'
+      steps:
+      - text: 没有场景就不必量框
+        target: src/code_atlas/explainer_kit/pack.py#audit_card_browser
+        lines:
+        - 762
+        - 763
+        reads:
+        - ex_scene
+        writes:
+        - berrs
+      - text: 让 audit.mjs 跑打包页
+        target: src/code_atlas/explainer_kit/pack.py#audit_card_browser
+        lines:
+        - 775
+        - 778
+        reads:
+        - index_html
+        - timeout
+        writes:
+        - payload
+      - text: 缺浏览器时只给提醒
+        target: src/code_atlas/explainer_kit/pack.py#audit_card_browser
+        lines:
+        - 792
+        - 793
+        reads:
+        - timeout
+        writes:
+        - bwarns

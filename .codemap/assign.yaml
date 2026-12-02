@@ -1,52 +1,96 @@
 # File → region rules (gitignore-style globs). Later rules win.
 rules:
-- match: /README.md
-  region: project
-- match: /pyproject.toml
-  region: project
-- match: docs/
-  region: project
-- match: .github/
-  region: project
-- match: src/code_atlas/
-  region: map-builder
+- match: '**/'
+  region: verification-release
 - match: src/code_atlas/cli.py
-  region: command-line
-- match: src/code_atlas/query.py
-  region: command-line
-- match: src/code_atlas/scan.py
-  region: structure-scanner
+  region: cli-entry
+  also:
+  - semantic-authoring
+  - card-pipeline
+  - static-site
 - match: src/code_atlas/discover.py
-  region: structure-scanner
+  region: source-discovery
 - match: src/code_atlas/languages.py
-  region: structure-scanner
+  region: source-discovery
 - match: src/code_atlas/extract/
-  region: extraction
+  region: symbol-extraction
 - match: src/code_atlas/resolve.py
-  region: resolution
+  region: reference-resolution
 - match: src/code_atlas/resolve_langs.py
-  region: resolution
+  region: reference-resolution
 - match: src/code_atlas/scip.py
-  region: resolution
+  region: reference-resolution
+- match: src/code_atlas/scan.py
+  region: structure-index
+  also:
+  - source-discovery
+  - symbol-extraction
+  - reference-resolution
 - match: src/code_atlas/index.py
   region: structure-index
 - match: src/code_atlas/graphdata.py
   region: structure-index
+- match: src/code_atlas/query.py
+  region: structure-index
+- match: src/code_atlas/module_scope.py
+  region: structure-index
+- match: src/code_atlas/layout.py
+  region: structure-index
+  also:
+  - static-site
+- match: src/code_atlas/cluster.py
+  region: structure-index
+- match: src/code_atlas/highlight.py
+  region: structure-index
+- match: src/code_atlas/highlight_languages.json
+  region: structure-index
 - match: src/code_atlas/semantic/
-  region: semantic-store
-- match: src/code_atlas/semantic/changeset.py
-  region: changeset-rules
-- match: src/code_atlas/semantic/tours.py
-  region: changeset-rules
-- match: src/code_atlas/semantic/regions.py
-  region: changeset-rules
-- match: src/code_atlas/semantic/agenda.py
-  region: agent-views
-- match: src/code_atlas/semantic/context.py
-  region: agent-views
+  region: semantic-authoring
+- match: src/code_atlas/code_anchor.py
+  region: card-pipeline
+  also:
+  - semantic-authoring
+- match: src/code_atlas/semantic/card_compile.py
+  region: card-pipeline
+  also:
+  - semantic-authoring
+- match: src/code_atlas/semantic/explainers.py
+  region: card-pipeline
+  also:
+  - semantic-authoring
+- match: src/code_atlas/semantic/glossary.py
+  region: card-pipeline
+  also:
+  - semantic-authoring
 - match: src/code_atlas/skill/
-  region: agent-skill
+  region: verification-release
+  also:
+  - semantic-authoring
+- match: src/code_atlas/explainer_kit/
+  region: explainer-kit
+- match: scripts/sync_explainer_kit.py
+  region: explainer-kit
+  also:
+  - verification-release
+- match: src/code_atlas/site.py
+  region: static-site
+  also:
+  - explainer-kit
+- match: src/code_atlas/watch.py
+  region: static-site
 - match: frontend/
-  region: viewer
+  region: web-viewer
+  also:
+  - static-site
 - match: tests/
-  region: verification
+  region: verification-release
+- match: docs/
+  region: verification-release
+- match: .github/
+  region: verification-release
+- match: '*.md'
+  region: verification-release
+- match: '*.toml'
+  region: verification-release
+- match: .*
+  region: verification-release

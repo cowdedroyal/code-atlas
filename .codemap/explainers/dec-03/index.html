@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 3. 活体场景 + 无脚本沙箱：讲解卡不当任意网页</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景主骨架</span><i>→</i><span>1. 卡稿门禁</span><i>→</i><span>2. 生词跳转</span><i>→</i><span class="on">★ 3. 活体沙箱</span><i>→</i><span>4. 三栏不挤</span></ex-map>
+  <p class="ex-lead">同一份 repo-blueprint.yaml 里，左栏的框会增行、改值、贴状态角标；为什么到了浏览器里仍只能读数据，不能偷偷跑作者脚本？</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="一张自映射主骨架卡从活体帧、场景 JSON 走到 CSP 沙箱与几何审计。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸做法：把讲解做成随便嵌网页的静态图或视频">框只换高亮不换值，读者看不出状态怎么走；卡里塞脚本、事件属性和外链，仓库一旦流转就可能发请求或执行陌生代码。</ex-alt>
+    <ex-pick label="本仓破局巧思：状态烘成数据，页面只跑白名单套件 [有据：card_compile.py、media.py、pack.py]">compile_one_spec 数 patch/append/badge，normalize_scene 把跳变做成逐帧 rows；pack_html 把 CSP 放在作者内容前面，_Scan._start 拒绝危险标签和外链。<b>真实代价</b>：作者不能写自定义 JS，页面、媒体与套件都有体积上限，构建还得跑 lint 和浏览器几何审计。[推演：从校验分支反推]</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1：一张只会切高亮的卡，为什么在 compile_one_spec 阶段就过不了？</summary>
+    <p><a href="atlas://src/code_atlas/semantic/card_compile.py#compile_one_spec">compile_one_spec</a> 会累计 dynamic_step_count。四帧以上却少于两帧带 patch、append 或 badge 的状态跳变，整张卡直接报错。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2：即使 lint 漏掉一个作者脚本，浏览器里还有哪层兜底？</summary>
+    <p><a href="atlas://src/code_atlas/explainer_kit/pack.py#pack_html">pack_html</a> 生成的 CSP 位于任何作者字节之前，只给套件脚本哈希开白名单；<a href="atlas://src/code_atlas/explainer_kit/pack.py#_Scan._start">_Scan._start</a> 还会拒绝事件属性和非白名单脚本。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>动态帧看 <a href="atlas://src/code_atlas/semantic/card_compile.py#compile_one_spec">compile_one_spec</a>；场景烘焙看 <a href="atlas://src/code_atlas/explainer_kit/media.py#bake_scene">bake_scene</a>；安全打包看 <a href="atlas://src/code_atlas/explainer_kit/pack.py#pack_html">pack_html</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 至少两帧让 record/list 的 rows 真变；② active_edges 用成对的节点 id；③ 媒体引用必须走 atlas-media；④ 作者内容别写事件属性、外链或自定义 script。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

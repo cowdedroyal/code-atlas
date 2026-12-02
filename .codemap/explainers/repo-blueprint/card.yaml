@@ -1,0 +1,39 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: repo-blueprint
+kind: blueprint
+title: 0. 一个仓库怎样变成能点开的中文地图
+questions:
+- 把当前 code-atlas 副本自己扫成索引，再写语义层、生词本、五张讲解卡，最后收成一个静态站点。整条路走一遍，地图就不是目录树了。
+summary: 从 scan 到 build_site，跟着同一次自映射看清结构索引、中文语义、B = f(A) 卡稿和离线站点怎样交接。
+anchors:
+- src/code_atlas/scan.py#scan
+- src/code_atlas/graphdata.py#load_index
+- src/code_atlas/semantic/changeset.py#validate
+- src/code_atlas/semantic/changeset.py#apply
+- src/code_atlas/semantic/glossary.py#apply_glossary
+- src/code_atlas/semantic/card_compile.py#compile_specs
+- src/code_atlas/semantic/card_compile.py#compile_one_spec
+- src/code_atlas/semantic/explainers.py#validate_card
+- src/code_atlas/semantic/explainers.py#apply_card
+- src/code_atlas/site.py#build_data
+- src/code_atlas/site.py#build_site
+tags:
+- blueprint
+- pipeline
+- codemap
+language: zh
+anchor_hashes:
+  src/code_atlas/scan.py#scan: 9bc7e5bbfc175256
+  src/code_atlas/graphdata.py#load_index: a63ae774f2fc7765
+  src/code_atlas/semantic/changeset.py#validate: a7a44801aa0a70b2
+  src/code_atlas/semantic/changeset.py#apply: 206314912411bbe4
+  src/code_atlas/semantic/glossary.py#apply_glossary: adc6dacf2064a196
+  src/code_atlas/semantic/card_compile.py#compile_specs: 4afe740d7435955f
+  src/code_atlas/semantic/card_compile.py#compile_one_spec: 5741f5f00ea5d244
+  src/code_atlas/semantic/explainers.py#validate_card: cf14be5d9bc9938a
+  src/code_atlas/semantic/explainers.py#apply_card: f28b9c13e3d72070
+  src/code_atlas/site.py#build_data: 22fc23e982509a38
+  src/code_atlas/site.py#build_site: 8cbf558366b8e9f5
+run: run-20261202-132207
+at: '2026-12-02T13:22:07'

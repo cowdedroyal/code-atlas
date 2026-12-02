@@ -1,0 +1,1613 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   776,
+   679
+  ],
+  "nodes": [
+   {
+    "id": "draft",
+    "kind": "box",
+    "at": [
+     111,
+     85
+    ],
+    "size": [
+     168,
+     62.0
+    ],
+    "text": "glossary.yaml 草稿",
+    "sub": "terms: 25",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "ledger",
+    "kind": "record",
+    "at": [
+     415,
+     36
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "词条状态表",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "raw_terms",
+      "v": "25",
+      "tone": "default",
+      "lines": [
+       "25"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "entries",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "targets",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "errors",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "queue",
+    "kind": "list",
+    "at": [
+     36,
+     262
+    ],
+    "size": [
+     365.0,
+     185.0
+    ],
+    "text": "待补定义的词条",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "ScanReport",
+      "tone": "default",
+      "lines": [
+       "ScanReport"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "CodeUnitEvidence",
+      "tone": "default",
+      "lines": [
+       "CodeUnitEvidence"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "IoBox",
+      "tone": "default",
+      "lines": [
+       "IoBox"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "file",
+    "kind": "box",
+    "at": [
+     537,
+     324
+    ],
+    "size": [
+     203,
+     62.0
+    ],
+    "text": ".codemap/glossary.yaml",
+    "sub": "25 条已落库",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "graph",
+    "kind": "record",
+    "at": [
+     140,
+     513
+    ],
+    "size": [
+     250.0,
+     130.0
+    ],
+    "text": "graph.json",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "glossary",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "explainers",
+      "v": "5",
+      "tone": "default",
+      "lines": [
+       "5"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "tours",
+      "v": "1",
+      "tone": "default",
+      "lines": [
+       "1"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "tip",
+    "kind": "chip",
+    "at": [
+     526,
+     557
+    ],
+    "size": [
+     109,
+     42.0
+    ],
+    "text": "字段名提示",
+    "sub": "点 row.k 展开",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "draft",
+    "to": "ledger",
+    "label": "读出 terms",
+    "dashed": false,
+    "lines": [
+     "读出 terms"
+    ]
+   },
+   {
+    "from": "ledger",
+    "to": "queue",
+    "label": "找定义候选",
+    "dashed": false,
+    "lines": [
+     "找定义候选"
+    ]
+   },
+   {
+    "from": "ledger",
+    "to": "file",
+    "label": "原子写入",
+    "dashed": false,
+    "lines": [
+     "原子写入"
+    ]
+   },
+   {
+    "from": "file",
+    "to": "graph",
+    "label": "站点导出",
+    "dashed": false,
+    "lines": [
+     "站点导出"
+    ]
+   },
+   {
+    "from": "graph",
+    "to": "tip",
+    "label": "前端取词",
+    "dashed": false,
+    "lines": [
+     "前端取词"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "草稿先被拆成一张张词条卡",
+    "detail": "第一轮其实很朴素。`parse_glossary_data` 把 `terms` 从 YAML 里拎出来，检查每个键像不像代码标识符，再把 `shape`、`what`、`example` 收齐。谁把生词写成一句空泛翻译，`what` 太短就直接退回去。你可以把它想成收作业，名字没写清的先别往库里塞。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "draft",
+     "ledger"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "ledger": [
+      {
+       "k": "raw_terms",
+       "v": "25",
+       "tone": "ok",
+       "lines": [
+        "25"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "entries",
+       "v": "25",
+       "tone": "ok",
+       "lines": [
+        "25"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "targets",
+       "v": "0",
+       "tone": "default",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "errors",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "ledger": {
+      "text": "✓ 词条形状合格",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/glossary.py#parse_glossary_data",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/glossary.py#parse_glossary_data",
+       "call": "entries, errors = parse_glossary_data(raw)",
+       "gist": "把 YAML 里的 25 个词条整理成可校验的字典",
+       "in": [
+        {
+         "var": "raw",
+         "rows": [
+          {
+           "k": "terms",
+           "v": "25 term entries",
+           "sub": [
+            [
+             "ScanReport",
+             "{'what': '一次 scan 跑完交给调用方的收货单', 'shape': 'Python dataclass', 'example': 'ScanReport(files=227, symbols=2160, edges=3686)'}"
+            ],
+            [
+             "CodeUnitEvidence",
+             "{'what': '右栏 B = f(A) 流向图的一块积木', 'shape': 'TypeScript interface', 'example': 'UnitFlow 接收 CodeUnitEvidence[]'}"
+            ],
+            [
+             "PaneSizing",
+             "{'what': '三栏布局算出来的结果', 'shape': 'TypeScript interface', 'example': 'computePaneSizing 返回 dockWidth 与 panelWidth'}"
+            ]
+           ]
+          },
+          {
+           "k": "extra_keys",
+           "v": "[]"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "entries",
+         "rows": [
+          {
+           "k": "count",
+           "v": "25",
+           "mark": true
+          },
+          {
+           "k": "ScanReport",
+           "v": "GlossaryTerm(term='ScanReport')",
+           "sub": [
+            [
+             "term",
+             "'ScanReport'"
+            ],
+            [
+             "what",
+             "'一次 scan 跑完交给调用方的收货单'"
+            ],
+            [
+             "shape",
+             "'Python dataclass'"
+            ],
+            [
+             "example",
+             "'ScanReport(files=227, symbols=2160, edges=3686)'"
+            ]
+           ]
+          },
+          {
+           "k": "CodeUnitEvidence",
+           "v": "GlossaryTerm(term='CodeUnitEvidence')",
+           "sub": [
+            [
+             "term",
+             "'CodeUnitEvidence'"
+            ],
+            [
+             "what",
+             "'右栏 B = f(A) 流向图的一块积木'"
+            ],
+            [
+             "shape",
+             "'TypeScript interface'"
+            ],
+            [
+             "example",
+             "'UnitFlow 接收 CodeUnitEvidence[]'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "IoBox",
+           "v": "GlossaryTerm(term='IoBox')",
+           "sub": [
+            [
+             "term",
+             "'IoBox'"
+            ],
+            [
+             "what",
+             "'右栏里一个变量的对象框'"
+            ]
+           ]
+          },
+          {
+           "k": "GlossaryTerm",
+           "v": "GlossaryTerm(term='GlossaryTerm')",
+           "sub": [
+            [
+             "term",
+             "'GlossaryTerm'"
+            ],
+            [
+             "what",
+             "'一个仓库黑话的随身小抄'"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "items",
+           "v": "[]"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "取出 terms 这张词条表",
+         "target": "src/code_atlas/semantic/glossary.py#parse_glossary_data",
+         "lines": [
+          54,
+          54
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "count"
+         ]
+        },
+        {
+         "text": "收齐大白话与内存形状",
+         "target": "src/code_atlas/semantic/glossary.py#parse_glossary_data",
+         "lines": [
+          67,
+          67
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "ScanReport",
+          "CodeUnitEvidence"
+         ]
+        },
+        {
+         "text": "过短的说明当场拦下",
+         "target": "src/code_atlas/semantic/glossary.py#parse_glossary_data",
+         "lines": [
+          71,
+          75
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "items"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "缺 target 的词条自己去找定义",
+    "detail": "草稿里大部分词条没写 `target`，总不能让人手抄二十五个符号 ID。`_auto_resolve_target` 先拿词条尾名当候选，再从 `shape` 里捡出 `ScanReport` 这类类型名，挨个去索引里比对。类或接口有加分，名字完全一样也有加分，文件权重再补一点分，像挑座位一样选最像的那个。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "ledger",
+     "queue"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "queue": [
+      {
+       "k": null,
+       "v": "ScanReport",
+       "tone": "default",
+       "lines": [
+        "ScanReport"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "CodeUnitEvidence",
+       "tone": "default",
+       "lines": [
+        "CodeUnitEvidence"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "IoBox",
+       "tone": "default",
+       "lines": [
+        "IoBox"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "ScanReport → src/code_atlas/scan.py#ScanReport",
+       "tone": "accent",
+       "lines": [
+        "ScanReport → src/code_atlas/scan.py#ScanReport"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "queue": {
+      "text": "↻ 按分数挑定义",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+       "call": "resolved = _auto_resolve_target(idx, key, entry.get(\"shape\", \"\"))",
+       "gist": "按词条名和形状里的类型名挑出最像的定义",
+       "in": [
+        {
+         "var": "idx",
+         "rows": [
+          {
+           "k": "symbols",
+           "v": "2160 indexed symbols",
+           "sub": [
+            [
+             "src/code_atlas/scan.py#ScanReport",
+             "class kind=class rank=0.47"
+            ],
+            [
+             "frontend/src/types.ts#CodeUnitEvidence",
+             "interface kind=interface rank=0.85"
+            ],
+            [
+             "frontend/src/types.ts#IoBox",
+             "interface kind=interface rank=0.85"
+            ]
+           ]
+          },
+          {
+           "k": "rank",
+           "v": "PageRank by file",
+           "sub": [
+            [
+             "src/code_atlas/scan.py",
+             "0.47"
+            ],
+            [
+             "frontend/src/types.ts",
+             "0.85"
+            ]
+           ]
+          }
+         ],
+         "type": "Index",
+         "type_target": "src/code_atlas/graphdata.py#Index",
+         "more": [
+          {
+           "k": "repo",
+           "v": "Path",
+           "schema": true
+          },
+          {
+           "k": "files",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "mapped",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "edges",
+           "v": "list[dict]",
+           "schema": true
+          },
+          {
+           "k": "fw",
+           "v": "dict[tuple[str, str], float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "ftypes",
+           "v": "dict[tuple[str, str], set] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "in_deg",
+           "v": "dict[str, int] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "aliases",
+           "v": "dict[str, str] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "meta",
+           "v": "dict[str, str | None] = field(default_factory=dict)",
+           "schema": true
+          }
+         ]
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "key",
+           "v": "'ScanReport'"
+          },
+          {
+           "k": "shape",
+           "v": "'Python dataclass'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "resolved",
+         "rows": [
+          {
+           "k": "target",
+           "v": "'src/code_atlas/scan.py#ScanReport'",
+           "mark": true
+          },
+          {
+           "k": "kind",
+           "v": "'class'"
+          },
+          {
+           "k": "score",
+           "v": "3.97"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先拿词条尾名做候选",
+         "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+         "lines": [
+          29,
+          29
+         ],
+         "reads": [
+          "key"
+         ],
+         "writes": [
+          "target"
+         ]
+        },
+        {
+         "text": "再从形状里捡类型名",
+         "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+         "lines": [
+          30,
+          32
+         ],
+         "reads": [
+          "shape"
+         ],
+         "writes": [
+          "target"
+         ]
+        },
+        {
+         "text": "按类型和名字权重打分",
+         "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+         "lines": [
+          42,
+          42
+         ],
+         "reads": [
+          "symbols",
+          "rank"
+         ],
+         "writes": [
+          "score",
+          "kind"
+         ]
+        },
+        {
+         "text": "返回得分最高的定义",
+         "target": "src/code_atlas/semantic/glossary.py#_auto_resolve_target",
+         "lines": [
+          47,
+          47
+         ],
+         "reads": [
+          "symbols"
+         ],
+         "writes": [
+          "target"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "25 条解释带着跳转目标一起落盘",
+    "detail": "有了定义目标，`apply_glossary` 才肯把内容写进 `.codemap/glossary.yaml`。它先复查显式 `target` 是不是真在索引里，没写的就补上刚挑出来的 ID。最后用原子替换落盘，避免读者撞见半截 YAML。这一步像给每张生词卡贴好门禁卡，后面浏览器才知道该往哪跳。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "ledger",
+     "file"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "ledger": [
+      {
+       "k": "raw_terms",
+       "v": "25",
+       "tone": "ok",
+       "lines": [
+        "25"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "entries",
+       "v": "25",
+       "tone": "ok",
+       "lines": [
+        "25"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "targets",
+       "v": "17",
+       "tone": "ok",
+       "lines": [
+        "17"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "errors",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "file": {
+      "text": "✓ 原子写入",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+       "call": "result = apply_glossary(repo, source)",
+       "gist": "把校验过的词条和跳转目标写进语义层",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "source",
+         "rows": [
+          {
+           "k": "path",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/glossary.yaml'"
+          },
+          {
+           "k": "terms",
+           "v": "25"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "result",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "terms",
+           "v": "25",
+           "mark": true
+          },
+          {
+           "k": "path",
+           "v": "'.codemap/glossary.yaml'"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读出草稿并整理词条",
+         "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+         "lines": [
+          125,
+          125
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "ok"
+         ]
+        },
+        {
+         "text": "给缺目标的词条补定义",
+         "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+         "lines": [
+          137,
+          137
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "terms"
+         ]
+        },
+        {
+         "text": "把 YAML 原子写进 .codemap",
+         "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+         "lines": [
+          146,
+          146
+         ],
+         "reads": [
+          "path",
+          "terms"
+         ],
+         "writes": [
+          "path"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "构建站点时再认一次当前索引",
+    "detail": "落库不等于万事大吉。等 `build_data` 真要导出站点，`load_glossary` 会把词条重新读出来，借当前索引把跳转目标 canonical 化。函数改过名也没关系，别名表会指向新 ID。没写 `target` 的几条还会在这一刻补一次候选。这样 `graph.json` 里装的是此刻能用的地址，不是上个月的旧门牌。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "file",
+     "graph"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "graph": [
+      {
+       "k": "glossary",
+       "v": "25",
+       "tone": "ok",
+       "lines": [
+        "25"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "explainers",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "tours",
+       "v": "1",
+       "tone": "ok",
+       "lines": [
+        "1"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "graph": {
+      "text": "↻ canonical 化",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     3
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/glossary.py#load_glossary",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/glossary.py#load_glossary",
+       "call": "glossary = load_glossary(repo, idx)",
+       "gist": "按当前索引重读词条并校正定义跳转",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "idx",
+         "rows": [
+          {
+           "k": "symbols",
+           "v": "2160"
+          },
+          {
+           "k": "aliases",
+           "v": "{}"
+          }
+         ],
+         "type": "Index",
+         "type_target": "src/code_atlas/graphdata.py#Index",
+         "more": [
+          {
+           "k": "repo",
+           "v": "Path",
+           "schema": true
+          },
+          {
+           "k": "files",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "mapped",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "edges",
+           "v": "list[dict]",
+           "schema": true
+          },
+          {
+           "k": "fw",
+           "v": "dict[tuple[str, str], float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "ftypes",
+           "v": "dict[tuple[str, str], set] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "rank",
+           "v": "dict[str, float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "in_deg",
+           "v": "dict[str, int] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "meta",
+           "v": "dict[str, str | None] = field(default_factory=dict)",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "terms",
+           "v": "25"
+          },
+          {
+           "k": "ScanReport",
+           "v": "GlossaryTerm(target='src/code_atlas/scan.py#ScanReport')",
+           "sub": [
+            [
+             "term",
+             "'ScanReport'"
+            ],
+            [
+             "target",
+             "'src/code_atlas/scan.py#ScanReport'"
+            ],
+            [
+             "what",
+             "'一次 scan 跑完交给调用方的收货单'"
+            ]
+           ]
+          },
+          {
+           "k": "CodeUnitEvidence",
+           "v": "GlossaryTerm(target='frontend/src/types.ts#CodeUnitEvidence')",
+           "sub": [
+            [
+             "term",
+             "'CodeUnitEvidence'"
+            ],
+            [
+             "target",
+             "'frontend/src/types.ts#CodeUnitEvidence'"
+            ],
+            [
+             "what",
+             "'右栏 B = f(A) 流向图的一块积木'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "重读落库的 YAML 词条",
+         "target": "src/code_atlas/semantic/glossary.py#load_glossary",
+         "lines": [
+          97,
+          97
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "terms"
+         ]
+        },
+        {
+         "text": "给漏掉的条目补跳转",
+         "target": "src/code_atlas/semantic/glossary.py#load_glossary",
+         "lines": [
+          110,
+          110
+         ],
+         "reads": [
+          "symbols"
+         ],
+         "writes": [
+          "ScanReport"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/site.py#build_data",
+       "call": "data = build_data(repo, include_source=True, stable_layout=True, repack=False)",
+       "gist": "把当前词条并进浏览器要读的站点图",
+       "in": [
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "terms",
+           "v": "25"
+          },
+          {
+           "k": "targets",
+           "v": "17"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas'"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "data",
+         "rows": [
+          {
+           "k": "graph",
+           "v": "Graph(glossary=25, explainers=5, tours=1)",
+           "sub": [
+            [
+             "glossary",
+             "25 terms"
+            ],
+            [
+             "explainers",
+             "5 cards"
+            ],
+            [
+             "tours",
+             "'architecture-highlights'"
+            ]
+           ]
+          },
+          {
+           "k": "chunks",
+           "v": "chunk list",
+           "sub": [
+            [
+             "count",
+             "2"
+            ],
+            [
+             "symbols",
+             "2160"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读取当前语义与索引",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          94,
+          94
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "graph"
+         ]
+        },
+        {
+         "text": "把词条重新规范化",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          185,
+          185
+         ],
+         "reads": [
+          "terms",
+          "targets"
+         ],
+         "writes": [
+          "graph"
+         ]
+        },
+        {
+         "text": "非空词条并入站点图",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          187,
+          187
+         ],
+         "reads": [
+          "terms",
+          "targets"
+         ],
+         "writes": [
+          "graph"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "浏览器按字段名把小抄叫出来",
+    "detail": "到了前端，`UnitFlow` 手里是一张 `Map<string, GlossaryTerm>`。`termFor` 先按字段名原样找，找不到就把开头下划线摘掉再找一次。于是 `_DYNAMIC_KEYS` 这种带下划线的内部变量，也能命中同一张小抄。名字对上了，`Row` 才把普通字段名变成可点的按钮，提示框里放 `what` 和真实例子。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "graph",
+     "tip"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "queue": [
+      {
+       "k": null,
+       "v": "ScanReport",
+       "tone": "default",
+       "lines": [
+        "ScanReport"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "CodeUnitEvidence",
+       "tone": "default",
+       "lines": [
+        "CodeUnitEvidence"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "IoBox",
+       "tone": "default",
+       "lines": [
+        "IoBox"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "ScanReport → src/code_atlas/scan.py#ScanReport",
+       "tone": "accent",
+       "lines": [
+        "ScanReport → src/code_atlas/scan.py#ScanReport"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "_DYNAMIC_KEYS → dynamic_step_count",
+       "tone": "accent",
+       "lines": [
+        "_DYNAMIC_KEYS → dynamic_step_count"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "tip": {
+      "text": "✓ 命中 row.k",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     4
+    ],
+    "code": {
+     "target": "frontend/src/UnitFlow.tsx#termFor",
+     "units": [
+      {
+       "target": "frontend/src/UnitFlow.tsx#termFor",
+       "call": "term = termFor(glossary, row.k)",
+       "gist": "按字段名从站点词条表里取出对应解释",
+       "in": [
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "size",
+           "v": "25"
+          },
+          {
+           "k": "ScanReport",
+           "v": "GlossaryTerm(target='src/code_atlas/scan.py#ScanReport')",
+           "sub": [
+            [
+             "term",
+             "'ScanReport'"
+            ],
+            [
+             "what",
+             "'一次 scan 跑完交给调用方的收货单'"
+            ],
+            [
+             "example",
+             "'ScanReport(files=227, symbols=2160, edges=3686)'"
+            ],
+            [
+             "target",
+             "'src/code_atlas/scan.py#ScanReport'"
+            ]
+           ]
+          },
+          {
+           "k": "dynamic_step_count",
+           "v": "GlossaryTerm(term='dynamic_step_count')",
+           "sub": [
+            [
+             "term",
+             "'dynamic_step_count'"
+            ],
+            [
+             "what",
+             "'编译器堵住静态框图的计数器'"
+            ],
+            [
+             "example",
+             "'dynamic_step_count += 1'"
+            ]
+           ]
+          }
+         ],
+         "type": "Map"
+        },
+        {
+         "var": "k",
+         "rows": [
+          {
+           "k": "value",
+           "v": "'_DYNAMIC_KEYS'"
+          }
+         ],
+         "type": "string"
+        }
+       ],
+       "out": [
+        {
+         "var": "term",
+         "rows": [
+          {
+           "k": "term",
+           "v": "'dynamic_step_count'"
+          },
+          {
+           "k": "what",
+           "v": "'编译器堵住静态框图的计数器'"
+          },
+          {
+           "k": "example",
+           "v": "'dynamic_step_count += 1'"
+          }
+         ],
+         "type": "GlossaryTerm",
+         "type_target": "frontend/src/types.ts#GlossaryTerm"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先按原字段名查表",
+         "target": "frontend/src/UnitFlow.tsx#termFor",
+         "lines": [
+          17,
+          17
+         ],
+         "reads": [
+          "value",
+          "size"
+         ],
+         "writes": [
+          "term"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "点一下小抄，就飞回真实定义",
+    "detail": "最后一步才真正闭环。`Row` 渲染 IO 框的一行时，发现 `term` 存在就给字段名加按钮。点开先露出大白话和仓库里的例子，再给一枚跳转按钮， `onOpen` 收到 `term.target` 后把地图飞到那个符号。读者不用猜 `ScanReport` 在哪，也不用翻五张卡找同一句解释。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "tip",
+     "graph"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "badge": {
+     "tip": {
+      "text": "↗ src/code_atlas/scan.py#Sca",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     4
+    ],
+    "code": {
+     "target": "frontend/src/UnitFlow.tsx#Row",
+     "units": [
+      {
+       "target": "frontend/src/UnitFlow.tsx#Row",
+       "call": "element = Row({ row, lit, dim, extra, glossary, onOpen })",
+       "gist": "把一行字段值画成可展开解释与跳转的控件",
+       "in": [
+        {
+         "var": "row",
+         "rows": [
+          {
+           "k": "k",
+           "v": "'ScanReport'"
+          },
+          {
+           "k": "v",
+           "v": "'ScanReport(files=227, symbols=2160, edges=3686)'"
+          },
+          {
+           "k": "mark",
+           "v": "True"
+          }
+         ],
+         "type": "IoRow",
+         "type_target": "frontend/src/types.ts#IoRow"
+        },
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "size",
+           "v": "25"
+          },
+          {
+           "k": "ScanReport",
+           "v": "GlossaryTerm(target='src/code_atlas/scan.py#ScanReport')",
+           "sub": [
+            [
+             "term",
+             "'ScanReport'"
+            ],
+            [
+             "target",
+             "'src/code_atlas/scan.py#ScanReport'"
+            ]
+           ]
+          }
+         ],
+         "type": "Map"
+        },
+        {
+         "var": "onOpen",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'onOpen'"
+          }
+         ],
+         "type": "function"
+        }
+       ],
+       "out": [
+        {
+         "var": "element",
+         "rows": [
+          {
+           "k": "k",
+           "v": "'ScanReport'"
+          },
+          {
+           "k": "tip_open",
+           "v": "True"
+          },
+          {
+           "k": "target",
+           "v": "'src/code_atlas/scan.py#ScanReport'"
+          }
+         ],
+         "type": "ReactNode"
+        }
+       ],
+       "steps": [
+        {
+         "text": "按字段名取出生词小抄",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          32,
+          32
+         ],
+         "reads": [
+          "k",
+          "size"
+         ],
+         "writes": [
+          "tip_open"
+         ]
+        },
+        {
+         "text": "大白话和真例子进提示框",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          62,
+          71
+         ],
+         "reads": [
+          "ScanReport"
+         ],
+         "writes": [
+          "tip_open"
+         ]
+        },
+        {
+         "text": "把定义地址交给地图",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          64,
+          71
+         ],
+         "reads": [
+          "ScanReport",
+          "name"
+         ],
+         "writes": [
+          "target"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/types.ts#GlossaryTerm",
+       "gist": "约定一条生词小抄必须带解释、形状、例子和跳转目标"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T05:22:01+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "d758f9a4c125d8c6"
+ }
+}

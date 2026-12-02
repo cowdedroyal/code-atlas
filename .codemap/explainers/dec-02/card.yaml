@@ -1,0 +1,33 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-02
+kind: decision
+title: ★ 2. 生词本写一次：字段名自己挂解释，还能跳去定义
+questions:
+- 25 个仓库黑话散落在扫描、卡稿和前端里。与其每张卡重复翻译，不如让词条从草稿一路长成浏览器里能点开的 GlossaryTerm。
+summary: 一份 glossary.yaml 被校验、自动链接定义、写进站点图，最后挂在 IO 框的字段名上。
+anchors:
+- src/code_atlas/semantic/glossary.py#parse_glossary_data
+- src/code_atlas/semantic/glossary.py#_auto_resolve_target
+- src/code_atlas/semantic/glossary.py#apply_glossary
+- src/code_atlas/semantic/glossary.py#load_glossary
+- src/code_atlas/site.py#build_data
+- frontend/src/UnitFlow.tsx#termFor
+- frontend/src/UnitFlow.tsx#Row
+- frontend/src/types.ts#GlossaryTerm
+tags:
+- glossary
+- contract
+- viewer
+language: zh
+anchor_hashes:
+  src/code_atlas/semantic/glossary.py#parse_glossary_data: 2d69ea3d636c08d5
+  src/code_atlas/semantic/glossary.py#_auto_resolve_target: 5a1d6ddb7ce3f56d
+  src/code_atlas/semantic/glossary.py#apply_glossary: adc6dacf2064a196
+  src/code_atlas/semantic/glossary.py#load_glossary: 3e84ceb66aa48468
+  src/code_atlas/site.py#build_data: 22fc23e982509a38
+  frontend/src/UnitFlow.tsx#termFor: 6eacfbc83e7fca11
+  frontend/src/UnitFlow.tsx#Row: fe77af7d198059d9
+  frontend/src/types.ts#GlossaryTerm: d6f898df6840f31b
+run: run-20261202-132207
+at: '2026-12-02T13:22:07'

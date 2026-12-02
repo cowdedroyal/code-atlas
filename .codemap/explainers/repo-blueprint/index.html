@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>0. 一个仓库怎样变成能点开的中文地图</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span class="on">0. 全景主骨架</span><i>→</i><span>1. 卡稿门禁</span><i>→</i><span>2. 生词跳转</span><i>→</i><span>3. 活体沙箱</span><i>→</i><span>4. 三栏不挤</span></ex-map>
+  <p class="ex-lead">把当前 code-atlas 副本自己扫成索引，再写语义层、生词本、五张讲解卡，最后收成一个静态站点。整条路走一遍，地图就不是目录树了。</p>
+  <details class="ex-quiz">
+    <summary>先想十秒：一份源码变成可缩放地图，哪些东西必须由程序扫出来，哪些又得由人写明白？</summary>
+    <p>文件、符号、调用和继承由 <code>scan</code> 扫出来。区域叫什么、为什么这样分块、哪条跨区域关系值得记住，则通过 <code>changeset</code> 写进 <code>.codemap/</code>。</p>
+  </details>
+  <ex-scene src="atlas-media:blueprint" source="illustrative" caption="一次自映射从 SQLite 索引走到静态站点的七站交接。"></ex-scene>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>主链入口看 <a href="atlas://src/code_atlas/scan.py#scan">scan</a>，语义落库看 <a href="atlas://src/code_atlas/semantic/changeset.py#apply">changeset.apply</a>，卡片汇总看 <a href="atlas://src/code_atlas/semantic/card_compile.py#compile_specs">compile_specs</a>，站点出口看 <a href="atlas://src/code_atlas/site.py#build_site">build_site</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 改了源码要重新 scan，否则锚点与源码哈希会旧；② 卡稿别写省略号或手填行号，编译器会直接打回；③ build_site 只认自己写过的站点条目，别把外来文件塞进输出目录。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

@@ -1,0 +1,2273 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   718,
+   646
+  ],
+  "nodes": [
+   {
+    "id": "site",
+    "kind": "list",
+    "at": [
+     36,
+     36
+    ],
+    "size": [
+     250.0,
+     246.0
+    ],
+    "text": "site/data",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "graph.json: 0",
+      "tone": "default",
+      "lines": [
+       "graph.json: 0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "chunks: 0",
+      "tone": "default",
+      "lines": [
+       "chunks: 0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "explainers: 0",
+      "tone": "default",
+      "lines": [
+       "explainers: 0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "state",
+    "kind": "record",
+    "at": [
+     36,
+     350
+    ],
+    "size": [
+     250.0,
+     130.0
+    ],
+    "text": "App 状态表",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "graph",
+      "v": "null",
+      "tone": "default",
+      "lines": [
+       "null"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "viewport",
+      "v": "'unknown'",
+      "tone": "default",
+      "lines": [
+       "'unknown'"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "unitPanel",
+      "v": "False",
+      "tone": "default",
+      "lines": [
+       "False"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "map",
+    "kind": "box",
+    "at": [
+     95,
+     548
+    ],
+    "size": [
+     132,
+     62.0
+    ],
+    "text": "中央地图",
+    "sub": "minCenter 通道",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "panes",
+    "kind": "record",
+    "at": [
+     432,
+     36
+    ],
+    "size": [
+     250.0,
+     130.0
+    ],
+    "text": "三栏宽度",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "dockWidth",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "panelWidth",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "center",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "units",
+    "kind": "list",
+    "at": [
+     432,
+     234
+    ],
+    "size": [
+     250.0,
+     246.0
+    ],
+    "text": "B=f(A) 单位",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "chained: 0",
+      "tone": "default",
+      "lines": [
+       "chained: 0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "more_rows: 0",
+      "tone": "default",
+      "lines": [
+       "more_rows: 0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "active: none",
+      "tone": "default",
+      "lines": [
+       "active: none"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "status",
+    "kind": "chip",
+    "at": [
+     508,
+     548
+    ],
+    "size": [
+     98,
+     42.0
+    ],
+    "text": "等待站点",
+    "sub": "ok: unknown",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "site",
+    "to": "state",
+    "label": "静态读取",
+    "dashed": false,
+    "lines": [
+     "静态读取"
+    ]
+   },
+   {
+    "from": "state",
+    "to": "map",
+    "label": "锁定地图",
+    "dashed": false,
+    "lines": [
+     "锁定地图"
+    ]
+   },
+   {
+    "from": "map",
+    "to": "panes",
+    "label": "分配宽度",
+    "dashed": false,
+    "lines": [
+     "分配宽度"
+    ],
+    "bend": 28
+   },
+   {
+    "from": "panes",
+    "to": "units",
+    "label": "安装右栏",
+    "dashed": false,
+    "lines": [
+     "安装右栏"
+    ]
+   },
+   {
+    "from": "units",
+    "to": "status",
+    "label": "交互就绪",
+    "dashed": false,
+    "lines": [
+     "交互就绪"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "1. 站点先把整张图切成可搬运的箱子",
+    "detail": "走到最后一步，桌上已经不是 Python 对象了。`build_data` 把 11 个区域、181 个文件、2160 个符号、25 条关系和 5 张卡装进图数据，再分好 chunk。`build_site` 负责写盘，还把源码哈希对一遍。可以想成搬家前先分箱，浏览器进门时不用一口气扛下整座仓库。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "site",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "site": [
+      {
+       "k": null,
+       "v": "graph.json: 0",
+       "tone": "default",
+       "lines": [
+        "graph.json: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chunks: 0",
+       "tone": "default",
+       "lines": [
+        "chunks: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "explainers: 0",
+       "tone": "default",
+       "lines": [
+        "explainers: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "graph_json",
+       "v": "2160 symbols",
+       "tone": "ok",
+       "lines": [
+        "2160 symbols"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chunks",
+       "v": "n_chunks",
+       "tone": "ok",
+       "lines": [
+        "n_chunks"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "explainers",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "site": {
+      "text": "✓ 已分箱",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/code_atlas/site.py#build_data",
+     "units": [
+      {
+       "target": "src/code_atlas/site.py#build_data",
+       "call": "data = build_data(repo, include_source=True, stable_layout=True, repack=False)",
+       "gist": "把索引与中文语义汇成可导出的图和分块",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'code-atlas'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "include_source",
+           "v": "True"
+          },
+          {
+           "k": "stable_layout",
+           "v": "True"
+          },
+          {
+           "k": "repack",
+           "v": "False"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "data",
+         "rows": [
+          {
+           "k": "graph",
+           "v": "Graph(symbols=2160, tours=1)",
+           "sub": [
+            [
+             "meta.symbols",
+             "2160"
+            ],
+            [
+             "meta.language",
+             "'zh'"
+            ],
+            [
+             "tours",
+             "1"
+            ],
+            [
+             "explainers",
+             "5"
+            ],
+            [
+             "glossary",
+             "25"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "chunks",
+           "v": "[chunk, code] pairs",
+           "sub": [
+            [
+             "[0]",
+             "'chunks/0.json'"
+            ],
+            [
+             "[1]",
+             "'chunks/1.json'"
+            ],
+            [
+             "count",
+             "2"
+            ]
+           ]
+          },
+          {
+           "k": "cards",
+           "v": "5"
+          }
+         ],
+         "more": [
+          {
+           "k": "search",
+           "v": "'search.json'"
+          },
+          {
+           "k": "syntax",
+           "v": "'syntax/*.json'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "建立整张站点图",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          156,
+          183
+         ],
+         "reads": [
+          "name",
+          "include_source"
+         ],
+         "writes": [
+          "graph"
+         ]
+        },
+        {
+         "text": "登记讲解卡与生词",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          184,
+          184
+         ],
+         "reads": [
+          "name"
+         ],
+         "writes": [
+          "graph"
+         ]
+        },
+        {
+         "text": "把符号分进 chunk",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          253,
+          253
+         ],
+         "reads": [
+          "repack"
+         ],
+         "writes": [
+          "chunks"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/site.py#build_site",
+       "call": "site = build_site(repo, out, include_source=True, refresh_index=True, repack=False, force=False)",
+       "gist": "把图、分块、查看器和卡片复制成静态站点",
+       "in": [
+        {
+         "var": "out",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'.codemap/cache/site'"
+          },
+          {
+           "k": "viewer",
+           "v": "True"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "include_source",
+           "v": "True"
+          },
+          {
+           "k": "refresh_index",
+           "v": "True"
+          },
+          {
+           "k": "force",
+           "v": "False"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "site",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "viewer",
+           "v": "True"
+          },
+          {
+           "k": "explainers",
+           "v": "5"
+          },
+          {
+           "k": "graph_json",
+           "v": "'data/graph.json'"
+          },
+          {
+           "k": "manifest",
+           "v": "'.codeatlas-site.json'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "汇总当前数据",
+         "target": "src/code_atlas/site.py#build_site",
+         "lines": [
+          415,
+          415
+         ],
+         "reads": [
+          "include_source",
+          "refresh_index"
+         ],
+         "writes": [
+          "graph_json"
+         ]
+        },
+        {
+         "text": "写出顶层的图文件",
+         "target": "src/code_atlas/site.py#build_site",
+         "lines": [
+          443,
+          443
+         ],
+         "reads": [
+          "name",
+          "viewer"
+         ],
+         "writes": [
+          "graph_json"
+         ]
+        },
+        {
+         "text": "写清单标明归属",
+         "target": "src/code_atlas/site.py#build_site",
+         "lines": [
+          455,
+          455
+         ],
+         "reads": [
+          "name",
+          "viewer"
+         ],
+         "writes": [
+          "manifest"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "2. 浏览器先拿图，坏 chunk 不拖累整批",
+    "detail": "打开 `index.html` 以后，前端不是连数据库，只去 `data/` 取现成 JSON。`loadGraph` 拿到整张 L0 图，chunk 和源码按视口慢慢补。`loadChunk` 碰到一个临时失败会把它踢出缓存，回一个空箱子，别的箱子照常拆。这个兜底挺实在，像一箱杯子碎了不至于让整趟搬家停摆。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "site",
+     "state",
+     "map"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "site": [
+      {
+       "k": null,
+       "v": "graph.json: 0",
+       "tone": "default",
+       "lines": [
+        "graph.json: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chunks: 0",
+       "tone": "default",
+       "lines": [
+        "chunks: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "explainers: 0",
+       "tone": "default",
+       "lines": [
+        "explainers: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "graph_json",
+       "v": "2160 symbols",
+       "tone": "ok",
+       "lines": [
+        "2160 symbols"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chunks",
+       "v": "n_chunks",
+       "tone": "ok",
+       "lines": [
+        "n_chunks"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "explainers",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "graph.json → App.graph",
+       "tone": "accent",
+       "lines": [
+        "graph.json → App.graph"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "state": {
+      "text": "↻ 正在装图",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     0,
+     1
+    ],
+    "code": {
+     "target": "frontend/src/data.ts#loadGraph",
+     "units": [
+      {
+       "target": "frontend/src/data.ts#loadGraph",
+       "call": "graph = await loadGraph()",
+       "gist": "把站点导出的图数据读进浏览器",
+       "in": [
+        {
+         "var": "base",
+         "rows": [
+          {
+           "k": "url",
+           "v": "'data/'"
+          },
+          {
+           "k": "cache",
+           "v": "'no-cache'"
+          }
+         ]
+        },
+        {
+         "var": "r",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "status",
+           "v": "200"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "graph",
+         "rows": [
+          {
+           "k": "regions",
+           "v": "11"
+          },
+          {
+           "k": "symbols",
+           "v": "2160"
+          },
+          {
+           "k": "tours",
+           "v": "1"
+          },
+          {
+           "k": "explainers",
+           "v": "5"
+          },
+          {
+           "k": "glossary",
+           "v": "25"
+          }
+         ],
+         "type": "Graph",
+         "type_target": "frontend/src/types.ts#Graph"
+        }
+       ],
+       "steps": [
+        {
+         "text": "请求静态图文件",
+         "target": "frontend/src/data.ts#loadGraph",
+         "lines": [
+          7,
+          7
+         ],
+         "reads": [
+          "url",
+          "cache"
+         ],
+         "writes": [
+          "symbols"
+         ]
+        },
+        {
+         "text": "失败就抛出状态",
+         "target": "frontend/src/data.ts#loadGraph",
+         "lines": [
+          8,
+          8
+         ],
+         "reads": [
+          "ok",
+          "status"
+         ],
+         "writes": [
+          "explainers"
+         ]
+        },
+        {
+         "text": "把 JSON 交给调用方",
+         "target": "frontend/src/data.ts#loadGraph",
+         "lines": [
+          9,
+          9
+         ],
+         "reads": [
+          "ok",
+          "cache"
+         ],
+         "writes": [
+          "symbols"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/data.ts#loadChunk",
+       "call": "chunk = await loadChunk(i)",
+       "gist": "按编号取符号分块，失败时兜住整批请求",
+       "in": [
+        {
+         "var": "i",
+         "rows": [
+          {
+           "k": "value",
+           "v": "0"
+          }
+         ]
+        },
+        {
+         "var": "chunkCache",
+         "rows": [
+          {
+           "k": "cached",
+           "v": "None"
+          },
+          {
+           "k": "warn",
+           "v": "Set()"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "chunk",
+         "rows": [
+          {
+           "k": "symbols",
+           "v": "[SymbolNode]",
+           "sub": [
+            [
+             "[0].id",
+             "'src/code_atlas/cli.py#scan'"
+            ],
+            [
+             "count",
+             "2160"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "edges",
+           "v": "[SymEdge]",
+           "sub": [
+            [
+             "[0]",
+             "'src/code_atlas/cli.py#scan'"
+            ],
+            [
+             "[1]",
+             "'src/code_atlas/scan.py#scan'"
+            ],
+            [
+             "count",
+             "3686"
+            ]
+           ]
+          },
+          {
+           "k": "retries",
+           "v": "1"
+          }
+         ],
+         "type": "Chunk",
+         "type_target": "frontend/src/types.ts#Chunk"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先看是否已有缓存",
+         "target": "frontend/src/data.ts#loadChunk",
+         "lines": [
+          32,
+          32
+         ],
+         "reads": [
+          "value",
+          "cached"
+         ],
+         "writes": [
+          "symbols"
+         ]
+        },
+        {
+         "text": "失败块允许下次重试",
+         "target": "frontend/src/data.ts#loadChunk",
+         "lines": [
+          39,
+          39
+         ],
+         "reads": [
+          "cached",
+          "warn"
+         ],
+         "writes": [
+          "retries"
+         ]
+        },
+        {
+         "text": "返回安全空块",
+         "target": "frontend/src/data.ts#loadChunk",
+         "lines": [
+          40,
+          40
+         ],
+         "reads": [
+          "cached",
+          "value"
+         ],
+         "writes": [
+          "edges"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "3. App 认出这一帧有右栏证据链",
+    "detail": "`App` 一读 `spotlight.units`，就知道右栏不是普通详情，而是 B = f(A) 流向图。它把 `unitPanel` 设成真，连同当前视口、左边阅读层是否停靠、右边有没有选中节点，一起递给 `computePaneSizing`。讲卡切到下一帧时，`handleStepSync` 还会替新单位提前把对应 chunk 要来，省得读者点开源码才等加载。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "state",
+     "map",
+     "panes"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "graph",
+       "v": "Graph(2160)",
+       "tone": "ok",
+       "lines": [
+        "Graph(2160)"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "viewport",
+       "v": "'1280x720'",
+       "tone": "ok",
+       "lines": [
+        "'1280x720'"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "unitPanel",
+       "v": "True",
+       "tone": "ok",
+       "lines": [
+        "True"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "map": {
+      "text": "✓ 即将留通道",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1,
+     2
+    ],
+    "code": {
+     "target": "frontend/src/App.tsx#App",
+     "units": [
+      {
+       "target": "frontend/src/App.tsx#App",
+       "call": "view = App()",
+       "gist": "按当前选中与讲解状态组装三栏输入",
+       "in": [
+        {
+         "var": "size",
+         "rows": [
+          {
+           "k": "w",
+           "v": "1280"
+          },
+          {
+           "k": "h",
+           "v": "720"
+          }
+         ]
+        },
+        {
+         "var": "state",
+         "rows": [
+          {
+           "k": "reading",
+           "v": "'repo-blueprint'"
+          },
+          {
+           "k": "docked",
+           "v": "True"
+          },
+          {
+           "k": "selection",
+           "v": "'src/code_atlas/scan.py#scan'"
+          },
+          {
+           "k": "spotlight",
+           "v": "ActiveSpotlight(units=2)"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "input",
+         "rows": [
+          {
+           "k": "viewport",
+           "v": "ViewportSize(w=1280, h=720)",
+           "sub": [
+            [
+             "w",
+             "1280"
+            ],
+            [
+             "h",
+             "720"
+            ]
+           ]
+          },
+          {
+           "k": "hasLeft",
+           "v": "True"
+          },
+          {
+           "k": "hasRight",
+           "v": "True"
+          },
+          {
+           "k": "unitPanel",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "dockRatio",
+           "v": "None"
+          }
+         ],
+         "type": "PaneSizingInput",
+         "type_target": "frontend/src/paneLayout.ts#PaneSizingInput",
+         "more": [
+          {
+           "k": "panelRatio",
+           "v": "None"
+          },
+          {
+           "k": "unitPanelRatio",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "认出右栏单位面板",
+         "target": "frontend/src/App.tsx#App",
+         "lines": [
+          50,
+          50
+         ],
+         "reads": [
+          "spotlight"
+         ],
+         "writes": [
+          "unitPanel"
+         ]
+        },
+        {
+         "text": "把视口交给布局计算",
+         "target": "frontend/src/App.tsx#App",
+         "lines": [
+          51,
+          59
+         ],
+         "reads": [
+          "w",
+          "h",
+          "reading",
+          "selection"
+         ],
+         "writes": [
+          "viewport"
+         ]
+        },
+        {
+         "text": "拖动按视口比例保存",
+         "target": "frontend/src/App.tsx#App",
+         "lines": [
+          273,
+          295
+         ],
+         "reads": [
+          "w",
+          "spotlight"
+         ],
+         "writes": [
+          "dockRatio"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/App.tsx#App.handleStepSync",
+       "call": "sync = handleStepSync(ev)",
+       "gist": "让讲解步骤切换时同步选区与单位分块",
+       "in": [
+        {
+         "var": "ev",
+         "rows": [
+          {
+           "k": "step",
+           "v": "3"
+          },
+          {
+           "k": "code",
+           "v": "CodeSpotlight(units=2)",
+           "sub": [
+            [
+             "target",
+             "'frontend/src/paneLayout.ts#computePaneSizing'"
+            ],
+            [
+             "units",
+             "2"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "var": "graph",
+         "rows": [
+          {
+           "k": "symbols",
+           "v": "2160"
+          },
+          {
+           "k": "tours",
+           "v": "1"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "sync",
+         "rows": [
+          {
+           "k": "targetId",
+           "v": "'frontend/src/paneLayout.ts#computePaneSizing'"
+          },
+          {
+           "k": "chunkIds",
+           "v": "[0, 1]",
+           "sub": [
+            [
+             "[0]",
+             "0"
+            ],
+            [
+             "[1]",
+             "1"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "spotlight",
+           "v": "ActiveSpotlight(units=2)",
+           "sub": [
+            [
+             "stepTitle",
+             "'4. 三栏并排时'"
+            ],
+            [
+             "units",
+             "2"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "没有图或卡片就退出",
+         "target": "frontend/src/App.tsx#App.handleStepSync",
+         "lines": [
+          153,
+          153
+         ],
+         "reads": [
+          "symbols"
+         ],
+         "writes": [
+          "targetId"
+         ]
+        },
+        {
+         "text": "收齐单位所在分块",
+         "target": "frontend/src/App.tsx#App.handleStepSync",
+         "lines": [
+          164,
+          164
+         ],
+         "reads": [
+          "code"
+         ],
+         "writes": [
+          "chunkIds"
+         ]
+        },
+        {
+         "text": "更新当前讲解聚光",
+         "target": "frontend/src/App.tsx#App.handleStepSync",
+         "lines": [
+          172,
+          179
+         ],
+         "reads": [
+          "code",
+          "step"
+         ],
+         "writes": [
+          "spotlight"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "4. 两种极端屏幕都给地图留一条路",
+    "detail": "真正的取舍在 `computePaneSizing`。窄屏按 0.83 的宽高比收比例，带鱼屏按 2.39 的宽高比压住自动宽度，随后 `minCenter` 先圈出地图通道。左右要是还超预算，`scale` 会让它们一起缩。测试里 900×1080 和 3440×1440 都被按过一遍，所以拖动比例能跨显示器保持原样。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "map",
+     "panes",
+     "units"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "panes": [
+      {
+       "k": "dockWidth",
+       "v": "316",
+       "tone": "ok",
+       "lines": [
+        "316"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "panelWidth",
+       "v": "352",
+       "tone": "ok",
+       "lines": [
+        "352"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "center",
+       "v": "588",
+       "tone": "ok",
+       "lines": [
+        "588"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "panes": {
+      "text": "✓ center >= 180",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2,
+     3
+    ],
+    "code": {
+     "target": "frontend/src/paneLayout.ts#autoDockRatio",
+     "units": [
+      {
+       "target": "frontend/src/paneLayout.ts#autoDockRatio",
+       "call": "ratio = autoDockRatio(w, aspect, input.hasRight)",
+       "gist": "按宽度和宽高比给左侧一个初始比例",
+       "in": [
+        {
+         "var": "input",
+         "rows": [
+          {
+           "k": "w",
+           "v": "1280"
+          },
+          {
+           "k": "aspect",
+           "v": "1.78"
+          },
+          {
+           "k": "hasRight",
+           "v": "True"
+          }
+         ]
+        },
+        {
+         "var": "size",
+         "rows": [
+          {
+           "k": "width",
+           "v": "1280"
+          },
+          {
+           "k": "height",
+           "v": "720"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "ratio",
+         "rows": [
+          {
+           "k": "sizeBoost",
+           "v": "0"
+          },
+          {
+           "k": "dockRatio",
+           "v": "0.305",
+           "mark": true
+          },
+          {
+           "k": "aspect",
+           "v": "1.78"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "宽屏做有限度加成",
+         "target": "frontend/src/paneLayout.ts#autoDockRatio",
+         "lines": [
+          47,
+          47
+         ],
+         "reads": [
+          "w",
+          "width"
+         ],
+         "writes": [
+          "sizeBoost"
+         ]
+        },
+        {
+         "text": "窄屏收紧左栏",
+         "target": "frontend/src/paneLayout.ts#autoDockRatio",
+         "lines": [
+          49,
+          55
+         ],
+         "reads": [
+          "aspect",
+          "height"
+         ],
+         "writes": [
+          "dockRatio"
+         ]
+        },
+        {
+         "text": "返回当前比例",
+         "target": "frontend/src/paneLayout.ts#autoDockRatio",
+         "lines": [
+          57,
+          57
+         ],
+         "reads": [
+          "aspect",
+          "hasRight"
+         ],
+         "writes": [
+          "dockRatio"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/paneLayout.ts#computePaneSizing",
+       "call": "sizing = computePaneSizing(input)",
+       "gist": "给左右面板算宽度并守住中央地图",
+       "in": [
+        {
+         "var": "input",
+         "rows": [
+          {
+           "k": "viewport",
+           "v": "ViewportSize(w=1280, h=720)",
+           "sub": [
+            [
+             "w",
+             "1280"
+            ],
+            [
+             "h",
+             "720"
+            ]
+           ]
+          },
+          {
+           "k": "hasLeft",
+           "v": "True"
+          },
+          {
+           "k": "hasRight",
+           "v": "True"
+          },
+          {
+           "k": "unitPanel",
+           "v": "True"
+          },
+          {
+           "k": "dockRatio",
+           "v": "None"
+          }
+         ],
+         "type": "PaneSizingInput",
+         "type_target": "frontend/src/paneLayout.ts#PaneSizingInput",
+         "more": [
+          {
+           "k": "panelRatio",
+           "v": "None"
+          },
+          {
+           "k": "unitPanelRatio",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "sizing",
+         "rows": [
+          {
+           "k": "dockWidth",
+           "v": "390"
+          },
+          {
+           "k": "panelWidth",
+           "v": "429"
+          },
+          {
+           "k": "maxDockWidth",
+           "v": "1040"
+          },
+          {
+           "k": "maxPanelWidth",
+           "v": "1080"
+          },
+          {
+           "k": "aspect",
+           "v": "1.78"
+          },
+          {
+           "k": "center",
+           "v": "461",
+           "mark": true
+          }
+         ],
+         "type": "PaneSizing",
+         "type_target": "frontend/src/paneLayout.ts#PaneSizing",
+         "more": [
+          {
+           "k": "minCenter",
+           "v": "307"
+          },
+          {
+           "k": "budget",
+           "v": "949"
+          },
+          {
+           "k": "scale",
+           "v": "1"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "先圈出中央通道",
+         "target": "frontend/src/paneLayout.ts#computePaneSizing",
+         "lines": [
+          82,
+          82
+         ],
+         "reads": [
+          "viewport"
+         ],
+         "writes": [
+          "minCenter"
+         ]
+        },
+        {
+         "text": "算出两侧总预算",
+         "target": "frontend/src/paneLayout.ts#computePaneSizing",
+         "lines": [
+          104,
+          104
+         ],
+         "reads": [
+          "hasLeft",
+          "hasRight"
+         ],
+         "writes": [
+          "budget"
+         ]
+        },
+        {
+         "text": "超出就同比例收缩",
+         "target": "frontend/src/paneLayout.ts#computePaneSizing",
+         "lines": [
+          106,
+          106
+         ],
+         "reads": [
+          "unitPanel",
+          "viewport"
+         ],
+         "writes": [
+          "scale"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "5. 右栏把重复输入框接成一条链",
+    "detail": "轮到 `UnitFlow` 上场。它先看相邻单位的变量名，能接上就不重复画框。当前步骤的 `reads` 和 `writes` 只点亮相关字段，`unitsKey` 一变就清掉旧的高亮和展开源码。右边框里的对象再胖，默认也只摊开这次真读写的几行。读起来像顺着一串脚印走，不用每步都重认一遍背包。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "panes",
+     "units"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "units": [
+      {
+       "k": null,
+       "v": "chained: 0",
+       "tone": "default",
+       "lines": [
+        "chained: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "more_rows: 0",
+       "tone": "default",
+       "lines": [
+        "more_rows: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "active: none",
+       "tone": "default",
+       "lines": [
+        "active: none"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "computePaneSizing → UnitFlow",
+       "tone": "accent",
+       "lines": [
+        "computePaneSizing → UnitFlow"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "units": {
+      "text": "✓ chained=True",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     3
+    ],
+    "code": {
+     "target": "frontend/src/UnitFlow.tsx#UnitFlow",
+     "units": [
+      {
+       "target": "frontend/src/UnitFlow.tsx#UnitFlow",
+       "call": "view = UnitFlow({ units, glossary, locOf, nameOf, onOpen, onOpenFile, resolveTypeTarget, renderSource })",
+       "gist": "把最小单位连成不重复输入的可交互流向图",
+       "in": [
+        {
+         "var": "units",
+         "rows": [
+          {
+           "k": "length",
+           "v": "2"
+          },
+          {
+           "k": "targets",
+           "v": "['autoDockRatio', 'computePaneSizing']",
+           "sub": [
+            [
+             "[0]",
+             "'frontend/src/paneLayout.ts#autoDockRatio'"
+            ],
+            [
+             "[1]",
+             "'frontend/src/paneLayout.ts#computePaneSizing'"
+            ]
+           ]
+          },
+          {
+           "k": "glossary",
+           "v": "25"
+          }
+         ],
+         "type": "CodeUnitEvidence[]"
+        },
+        {
+         "var": "renderSource",
+         "rows": [
+          {
+           "k": "target",
+           "v": "'src/code_atlas/site.py#build_site'"
+          },
+          {
+           "k": "lines",
+           "v": "'[395, 459]'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "view",
+         "rows": [
+          {
+           "k": "unitsKey",
+           "v": "'frontend/src/paneLayout.ts#autoDockRatio|frontend/src/paneLayout.ts#computePaneSizing'"
+          },
+          {
+           "k": "chained",
+           "v": "[False, True]",
+           "sub": [
+            [
+             "[0]",
+             "False"
+            ],
+            [
+             "[1]",
+             "True"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "litFor",
+           "v": "'Set(activeStep.reads)'"
+          },
+          {
+           "k": "openSrc",
+           "v": "Set([1])"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "给整组单位算身份",
+         "target": "frontend/src/UnitFlow.tsx#UnitFlow",
+         "lines": [
+          146,
+          146
+         ],
+         "reads": [
+          "targets",
+          "length"
+         ],
+         "writes": [
+          "unitsKey"
+         ]
+        },
+        {
+         "text": "同名输出直接接下一站",
+         "target": "frontend/src/UnitFlow.tsx#UnitFlow",
+         "lines": [
+          163,
+          163
+         ],
+         "reads": [
+          "targets"
+         ],
+         "writes": [
+          "chained"
+         ]
+        },
+        {
+         "text": "步骤决定源码落点",
+         "target": "frontend/src/UnitFlow.tsx#UnitFlow",
+         "lines": [
+          218,
+          218
+         ],
+         "reads": [
+          "target",
+          "lines"
+         ],
+         "writes": [
+          "openSrc"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/UnitFlow.tsx#Box",
+       "call": "element = Box({ box, litKeys, glossary, onOpen, resolveTypeTarget })",
+       "gist": "把对象框的默认字段收短并保留展开入口",
+       "in": [
+        {
+         "var": "box",
+         "rows": [
+          {
+           "k": "var",
+           "v": "'input'"
+          },
+          {
+           "k": "type",
+           "v": "'PaneSizingInput'"
+          },
+          {
+           "k": "rows",
+           "v": "[6 IoRow]",
+           "sub": [
+            [
+             "[0]",
+             "{'k': 'viewport', 'v': '{w: 1280, h: 720}'}"
+            ],
+            [
+             "[1]",
+             "{'k': 'unitPanel', 'v': 'True'}"
+            ]
+           ]
+          },
+          {
+           "k": "more",
+           "v": "[3 IoRow]",
+           "sub": [
+            [
+             "[0]",
+             "{'k': 'panelRatio', 'v': 'None'}"
+            ],
+            [
+             "[1]",
+             "{'k': 'unitPanelRatio', 'v': 'None'}"
+            ]
+           ]
+          }
+         ],
+         "type": "IoBox",
+         "type_target": "frontend/src/types.ts#IoBox"
+        },
+        {
+         "var": "litKeys",
+         "rows": [
+          {
+           "k": "value",
+           "v": "Set(['viewport', 'unitPanel'])"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "element",
+         "rows": [
+          {
+           "k": "typeTarget",
+           "v": "'frontend/src/paneLayout.ts#PaneSizingInput'"
+          },
+          {
+           "k": "extraCount",
+           "v": "3",
+           "mark": true
+          },
+          {
+           "k": "showAll",
+           "v": "False"
+          },
+          {
+           "k": "var",
+           "v": "'input'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "类型名可跳到定义",
+         "target": "frontend/src/UnitFlow.tsx#Box",
+         "lines": [
+          91,
+          91
+         ],
+         "reads": [
+          "type",
+          "var"
+         ],
+         "writes": [
+          "typeTarget"
+         ]
+        },
+        {
+         "text": "数出折叠字段",
+         "target": "frontend/src/UnitFlow.tsx#Box",
+         "lines": [
+          92,
+          92
+         ],
+         "reads": [
+          "more"
+         ],
+         "writes": [
+          "extraCount"
+         ]
+        },
+        {
+         "text": "完整字段按需显示",
+         "target": "frontend/src/UnitFlow.tsx#Box",
+         "lines": [
+          117,
+          128
+         ],
+         "reads": [
+          "more",
+          "rows"
+         ],
+         "writes": [
+          "showAll"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "6. 点字段名，生词解释和定义一起到手",
+    "detail": "最后收口在小小的 `Row`。它拿行名去 25 条生词里找解释，命中就给字段名加一个可点的虚线，弹层里写清大白话和仓库真例子。想深挖再点跳转，地图直接飞到定义。`termFor` 还顺手去掉字段名开头的小下划线，免得同一个概念因为写法差一点就查不到。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "units",
+     "status"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "units": [
+      {
+       "k": null,
+       "v": "chained: 0",
+       "tone": "default",
+       "lines": [
+        "chained: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "more_rows: 0",
+       "tone": "default",
+       "lines": [
+        "more_rows: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "active: none",
+       "tone": "default",
+       "lines": [
+        "active: none"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "computePaneSizing → UnitFlow",
+       "tone": "accent",
+       "lines": [
+        "computePaneSizing → UnitFlow"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chained",
+       "v": "1",
+       "tone": "ok",
+       "lines": [
+        "1"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "more_rows",
+       "v": "3",
+       "tone": "ok",
+       "lines": [
+        "3"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "active",
+       "v": "'PaneSizing'",
+       "tone": "ok",
+       "lines": [
+        "'PaneSizing'"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "status": {
+      "text": "✓ 三栏与证据链就绪",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     4
+    ],
+    "code": {
+     "target": "frontend/src/UnitFlow.tsx#Row",
+     "units": [
+      {
+       "target": "frontend/src/UnitFlow.tsx#Row",
+       "call": "element = Row({ row, lit, dim, extra, glossary, onOpen })",
+       "gist": "让一行字段值带术语提示和定义跳转",
+       "in": [
+        {
+         "var": "row",
+         "rows": [
+          {
+           "k": "k",
+           "v": "'PaneSizing'"
+          },
+          {
+           "k": "v",
+           "v": "'PaneSizing(dockWidth=390, panelWidth=429, center=461)'"
+          },
+          {
+           "k": "sub",
+           "v": "[3 pairs]",
+           "sub": [
+            [
+             "[0]",
+             "['dockWidth', '390']"
+            ],
+            [
+             "[1]",
+             "['panelWidth', '429']"
+            ],
+            [
+             "[2]",
+             "['center', '461']"
+            ]
+           ]
+          },
+          {
+           "k": "mark",
+           "v": "True"
+          }
+         ],
+         "type": "IoRow",
+         "type_target": "frontend/src/types.ts#IoRow"
+        },
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "size",
+           "v": "25"
+          },
+          {
+           "k": "lit",
+           "v": "True"
+          },
+          {
+           "k": "dim",
+           "v": "False"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "element",
+         "rows": [
+          {
+           "k": "term",
+           "v": "GlossaryTerm(PaneSizing)",
+           "sub": [
+            [
+             "term",
+             "'PaneSizing'"
+            ],
+            [
+             "target",
+             "'frontend/src/paneLayout.ts#PaneSizing'"
+            ],
+            [
+             "example",
+             "'computePaneSizing 在 1280x720 下返回 PaneSizing'"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "tip",
+           "v": "True"
+          },
+          {
+           "k": "onOpen",
+           "v": "'frontend/src/paneLayout.ts#PaneSizing'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "按字段名找生词",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          32,
+          32
+         ],
+         "reads": [
+          "k",
+          "size"
+         ],
+         "writes": [
+          "term"
+         ]
+        },
+        {
+         "text": "提示里补真例子",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          62,
+          71
+         ],
+         "reads": [
+          "v",
+          "k"
+         ],
+         "writes": [
+          "tip"
+         ]
+        },
+        {
+         "text": "点提示跳到定义",
+         "target": "frontend/src/UnitFlow.tsx#Row",
+         "lines": [
+          64,
+          71
+         ],
+         "reads": [
+          "k",
+          "size"
+         ],
+         "writes": [
+          "onOpen"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "frontend/src/UnitFlow.tsx#termFor",
+       "call": "term = termFor(glossary, row.k)",
+       "gist": "按字段名或去下划线后的名字找术语",
+       "in": [
+        {
+         "var": "glossary",
+         "rows": [
+          {
+           "k": "size",
+           "v": "25"
+          },
+          {
+           "k": "key",
+           "v": "'PaneSizing'"
+          }
+         ]
+        },
+        {
+         "var": "k",
+         "rows": [
+          {
+           "k": "value",
+           "v": "'_PaneSizing'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "term",
+         "rows": [
+          {
+           "k": "term",
+           "v": "'PaneSizing'"
+          },
+          {
+           "k": "target",
+           "v": "'frontend/src/paneLayout.ts#PaneSizing'",
+           "mark": true
+          },
+          {
+           "k": "shape",
+           "v": "'TypeScript interface'"
+          },
+          {
+           "k": "example",
+           "v": "'computePaneSizing 在 1280x720 下返回 PaneSizing'"
+          }
+         ],
+         "type": "GlossaryTerm",
+         "type_target": "frontend/src/types.ts#GlossaryTerm"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先按原名查一次",
+         "target": "frontend/src/UnitFlow.tsx#termFor",
+         "lines": [
+          17,
+          17
+         ],
+         "reads": [
+          "key",
+          "value"
+         ],
+         "writes": [
+          "term"
+         ]
+        },
+        {
+         "text": "再按去下划线查",
+         "target": "frontend/src/UnitFlow.tsx#termFor",
+         "lines": [
+          17,
+          17
+         ],
+         "reads": [
+          "value",
+          "size"
+         ],
+         "writes": [
+          "term"
+         ]
+        },
+        {
+         "text": "返回命中的词条",
+         "target": "frontend/src/UnitFlow.tsx#termFor",
+         "lines": [
+          17,
+          17
+         ],
+         "reads": [
+          "key",
+          "size"
+         ],
+         "writes": [
+          "term"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T05:22:05+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "e60024521a015e88"
+ }
+}

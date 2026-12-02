@@ -1,0 +1,1840 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   718,
+   668
+  ],
+  "nodes": [
+   {
+    "id": "specs",
+    "kind": "list",
+    "at": [
+     36,
+     36
+    ],
+    "size": [
+     250.0,
+     158.0
+    ],
+    "text": "specs 目录",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "raw_metas: 0",
+      "tone": "default",
+      "lines": [
+       "raw_metas: 0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "current: none",
+      "tone": "default",
+      "lines": [
+       "current: none"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "gate",
+    "kind": "record",
+    "at": [
+     36,
+     262
+    ],
+    "size": [
+     250.0,
+     100.0
+    ],
+    "text": "单卡编译闸门",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "dynamic_frames",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "auto_anchors",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "chain",
+    "kind": "box",
+    "at": [
+     485,
+     36
+    ],
+    "size": [
+     144,
+     62.0
+    ],
+    "text": "最小单位证据链",
+    "sub": "call / IO / steps",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "anchor",
+    "kind": "record",
+    "at": [
+     432,
+     166
+    ],
+    "size": [
+     250.0,
+     100.0
+    ],
+    "text": "Tree-sitter 行段",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "lines",
+      "v": "none",
+      "tone": "default",
+      "lines": [
+       "none"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "noise_folds",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "cards",
+    "kind": "list",
+    "at": [
+     432,
+     334
+    ],
+    "size": [
+     250.0,
+     188.0
+    ],
+    "text": "可落库卡片",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "applied: 0",
+      "tone": "default",
+      "lines": [
+       "applied: 0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "status",
+    "kind": "chip",
+    "at": [
+     508,
+     590
+    ],
+    "size": [
+     98,
+     42.0
+    ],
+    "text": "等待汇总",
+    "sub": "ok: unknown",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "specs",
+    "to": "gate",
+    "label": "排序分发",
+    "dashed": false,
+    "lines": [
+     "排序分发"
+    ]
+   },
+   {
+    "from": "gate",
+    "to": "chain",
+    "label": "逐帧校验",
+    "dashed": false,
+    "lines": [
+     "逐帧校验"
+    ]
+   },
+   {
+    "from": "chain",
+    "to": "anchor",
+    "label": "定位源码",
+    "dashed": false,
+    "lines": [
+     "定位源码"
+    ]
+   },
+   {
+    "from": "anchor",
+    "to": "cards",
+    "label": "烘焙归档",
+    "dashed": false,
+    "lines": [
+     "烘焙归档"
+    ]
+   },
+   {
+    "from": "cards",
+    "to": "status",
+    "label": "汇总结果",
+    "dashed": false,
+    "lines": [
+     "汇总结果"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "1. 五份卡稿排队进入汇总编译",
+    "detail": "先把草稿目录当成一摞待检的作业。`compile_specs` 读五份 YAML，按 order 排好统一的顶部导航，再一份一份送进 `compile_one_spec`。这时候还没碰 `.codemap`，任何一张卡写歪，整批都会停在门口。可以想成收快递，面单不全就不往仓库里搬。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "specs",
+     "gate"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "specs": [
+      {
+       "k": null,
+       "v": "raw_metas: 0",
+       "tone": "default",
+       "lines": [
+        "raw_metas: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "current: none",
+       "tone": "default",
+       "lines": [
+        "current: none"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "raw_metas",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "current",
+       "v": "'repo-blueprint.yaml'",
+       "tone": "ok",
+       "lines": [
+        "'repo-blueprint.yaml'"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "gate": {
+      "text": "↻ 正在点货",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+       "call": "report = compile_specs(repo, specs, out_dir=None, apply=True, build_tour=True, tour_id=\"architecture-highlights\", tour_title=None, browser=True)",
+       "gist": "把五份卡稿排成统一导航并启动逐张编译",
+       "in": [
+        {
+         "var": "source",
+         "rows": [
+          {
+           "k": "is_dir",
+           "v": "True"
+          },
+          {
+           "k": "spec_files",
+           "v": "['repo-blueprint.yaml', 'dec-01.yaml', 'dec-02.yaml', 'dec-03.yaml', 'dec-04.yaml']",
+           "sub": [
+            [
+             "[0]",
+             "'repo-blueprint.yaml'"
+            ],
+            [
+             "[1]",
+             "'dec-01.yaml'"
+            ],
+            [
+             "[2]",
+             "'dec-02.yaml'"
+            ],
+            [
+             "[3]",
+             "'dec-03.yaml'"
+            ],
+            [
+             "[4]",
+             "'dec-04.yaml'"
+            ]
+           ]
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "apply",
+           "v": "True"
+          },
+          {
+           "k": "build_tour",
+           "v": "True"
+          },
+          {
+           "k": "browser",
+           "v": "True"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "report",
+         "rows": [
+          {
+           "k": "raw_metas",
+           "v": "5"
+          },
+          {
+           "k": "results",
+           "v": "5 compiled reports",
+           "sub": [
+            [
+             "ok",
+             "True"
+            ],
+            [
+             "ids",
+             "['repo-blueprint', 'dec-01', 'dec-02', 'dec-03', 'dec-04']"
+            ]
+           ]
+          },
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          }
+         ],
+         "more": [
+          {
+           "k": "cards",
+           "v": "['repo-blueprint', 'dec-01', 'dec-02', 'dec-03', 'dec-04']"
+          },
+          {
+           "k": "compiled_dir",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/_compiled'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "目录模式收集全部卡稿",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          837,
+          846
+         ],
+         "reads": [
+          "is_dir",
+          "spec_files"
+         ],
+         "writes": [
+          "raw_metas"
+         ]
+        },
+        {
+         "text": "按排序逐张调用单卡编译",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          872,
+          872
+         ],
+         "reads": [
+          "spec_files",
+          "apply"
+         ],
+         "writes": [
+          "results"
+         ]
+        },
+        {
+         "text": "有错就拦住整批结果",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          879,
+          880
+         ],
+         "reads": [
+          "spec_files"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "2. 一份卡稿先过动态与单位门禁",
+    "detail": "轮到 `repo-blueprint.yaml`，`compile_one_spec` 先把它读成字典。七帧讲解逐帧报数，`dynamic_step_count` 记下有几次状态真跳变；`_compile_step_units` 再拦住那些拿整份大文件冒充单位的写法。静态亮灯图到这里就露馅了，像点名时发现人没到场。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "gate",
+     "chain"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "dynamic_frames",
+       "v": "4",
+       "tone": "ok",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "auto_anchors",
+       "v": "7",
+       "tone": "ok",
+       "lines": [
+        "7"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "chain": {
+      "text": "✓ 锚点已收集",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+       "call": "rep = compile_one_spec(repo, idx, spec_path, out_card_dir, nav_items=nav_items, browser=True)",
+       "gist": "把单份 YAML 变成带动态帧与自动锚点的卡片报告",
+       "in": [
+        {
+         "var": "spec_path",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'repo-blueprint.yaml'"
+          },
+          {
+           "k": "text",
+           "v": "'id: repo-blueprint'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "scene_raw",
+         "rows": [
+          {
+           "k": "steps",
+           "v": "7"
+          },
+          {
+           "k": "dynamic_keys",
+           "v": "'patch | append | badge'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "rep",
+         "rows": [
+          {
+           "k": "spec",
+           "v": "dict(id='repo-blueprint', kind='blueprint')",
+           "sub": [
+            [
+             "id",
+             "'repo-blueprint'"
+            ],
+            [
+             "kind",
+             "'blueprint'"
+            ],
+            [
+             "order",
+             "0"
+            ]
+           ]
+          },
+          {
+           "k": "dynamic_step_count",
+           "v": "4",
+           "mark": true
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "ok",
+           "v": "True"
+          }
+         ],
+         "more": [
+          {
+           "k": "compiled_dir",
+           "v": "'C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/_compiled/repo-blueprint'"
+          },
+          {
+           "k": "title",
+           "v": "'0. 一张卡稿怎样跑完全仓闭环'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "读入卡稿并解析 YAML",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+         "lines": [
+          676,
+          676
+         ],
+         "reads": [
+          "name",
+          "text"
+         ],
+         "writes": [
+          "spec"
+         ]
+        },
+        {
+         "text": "累计真正跳变的帧",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+         "lines": [
+          709,
+          709
+         ],
+         "reads": [
+          "dynamic_keys"
+         ],
+         "writes": [
+          "dynamic_step_count"
+         ]
+        },
+        {
+         "text": "动态帧不足就打回",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+         "lines": [
+          729,
+          736
+         ],
+         "reads": [
+          "steps"
+         ],
+         "writes": [
+          "errors"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#_compile_step_units",
+       "call": "comp_c = _compile_step_units(repo, idx, raw_units, where, errors)",
+       "gist": "把每帧单位锁到索引里的真实最小符号",
+       "in": [
+        {
+         "var": "raw_units",
+         "rows": [
+          {
+           "k": "length",
+           "v": "2"
+          },
+          {
+           "k": "targets",
+           "v": "{v: \"['src/code_atlas/scan.py#scan', 'src/code_atlas/graphdata.py#load_index']\", sub: {\"[0]\": \"'src/code_atlas/scan.py#scan'\", \"[1]\": \"'src/code_atlas/graphdata.py#load_index'\"}}"
+          }
+         ]
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "value",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "comp_c",
+         "rows": [
+          {
+           "k": "target",
+           "v": "'src/code_atlas/scan.py#scan'",
+           "mark": true
+          },
+          {
+           "k": "units",
+           "v": "2"
+          },
+          {
+           "k": "value",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "拒绝空单位列表",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_step_units",
+         "lines": [
+          397,
+          399
+         ],
+         "reads": [
+          "length"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "拒绝整份大文件",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_step_units",
+         "lines": [
+          421,
+          426
+         ],
+         "reads": [
+          "targets"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "交给流向单位编译",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_step_units",
+         "lines": [
+          433,
+          433
+         ],
+         "reads": [
+          "targets"
+         ],
+         "writes": [
+          "units"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "3. 源码片段被钉成真实行段",
+    "detail": "卡稿里写的是一句源码原文，不是会过期的行号。`_compile_unit_steps` 把 `match` 交给 `resolve_anchor`，先由 `find_match_lines` 在符号范围内找原句，再让语法树把命中行扩成最小语句块。日志和类型检查这类噪声顺手折起来，读者点开只看到真正干活的那几行。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "chain",
+     "anchor"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "anchor": [
+      {
+       "k": "lines",
+       "v": "'[329, 367]'",
+       "tone": "ok",
+       "lines": [
+        "'[329, 367]'"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "noise_folds",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "anchor": {
+      "text": "✓ AST 已对齐",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#_compile_unit_steps",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#_compile_unit_steps",
+       "call": "sp = _compile_unit_steps(repo, idx, raw, canon, uwhere, in_keys, out_keys, errors)",
+       "gist": "把步骤里的源码原文换成可点击的真实行段",
+       "in": [
+        {
+         "var": "raw",
+         "rows": [
+          {
+           "k": "match",
+           "v": "'hit = find_match_lines(lines, match, lo, hi)'"
+          },
+          {
+           "k": "reads",
+           "v": "'['match', 'within_span']'"
+          }
+         ]
+        },
+        {
+         "var": "canon",
+         "rows": [
+          {
+           "k": "target",
+           "v": "'src/code_atlas/code_anchor.py#resolve_anchor'"
+          },
+          {
+           "k": "lines",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "steps",
+         "rows": [
+          {
+           "k": "text",
+           "v": "'先按源码原文找命中行'"
+          },
+          {
+           "k": "lines",
+           "v": "'[329, 367]'",
+           "mark": true
+          },
+          {
+           "k": "reads",
+           "v": "'['match', 'within_span']'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "取出作者写的源码片段",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_unit_steps",
+         "lines": [
+          325,
+          325
+         ],
+         "reads": [
+          "match"
+         ],
+         "writes": [
+          "text"
+         ]
+        },
+        {
+         "text": "在锚点函数里定位行段",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_unit_steps",
+         "lines": [
+          332,
+          332
+         ],
+         "reads": [
+          "target",
+          "match"
+         ],
+         "writes": [
+          "lines"
+         ]
+        },
+        {
+         "text": "把行段写回步骤",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_unit_steps",
+         "lines": [
+          336,
+          336
+         ],
+         "reads": [
+          "lines"
+         ],
+         "writes": [
+          "lines"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/code_anchor.py#resolve_anchor",
+       "call": "sp = resolve_anchor(ftext, rel_path, lang, match, within_span=sym_span, max_span=28)",
+       "gist": "把一句源码原文变成 AST 对齐的起止行",
+       "in": [
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "text",
+           "v": "'def resolve_anchor(text, path, lang, match, within_span, max_span)'"
+          },
+          {
+           "k": "path",
+           "v": "'src/code_atlas/code_anchor.py'"
+          },
+          {
+           "k": "lang",
+           "v": "'python'"
+          },
+          {
+           "k": "match",
+           "v": "'hit = find_match_lines(lines, match, lo, hi)'"
+          },
+          {
+           "k": "within_span",
+           "v": "[329, 367]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "sp",
+         "rows": [
+          {
+           "k": "r_lo",
+           "v": "341"
+          },
+          {
+           "k": "r_hi",
+           "v": "341",
+           "mark": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "先查精确命中行",
+         "target": "src/code_atlas/code_anchor.py#resolve_anchor",
+         "lines": [
+          342,
+          342
+         ],
+         "reads": [
+          "match",
+          "within_span"
+         ],
+         "writes": [
+          "r_lo"
+         ]
+        },
+        {
+         "text": "按文件语法展开语句",
+         "target": "src/code_atlas/code_anchor.py#resolve_anchor",
+         "lines": [
+          359,
+          359
+         ],
+         "reads": [
+          "lang",
+          "path"
+         ],
+         "writes": [
+          "r_hi"
+         ]
+        },
+        {
+         "text": "返回可用的起止行",
+         "target": "src/code_atlas/code_anchor.py#resolve_anchor",
+         "lines": [
+          367,
+          367
+         ],
+         "reads": [
+          "match",
+          "within_span"
+         ],
+         "writes": [
+          "r_lo",
+          "r_hi"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "4. 完整调用式和具体值当场验收",
+    "detail": "到 `_compile_flow_unit`，函数单位得把这次到底读进什么、写出什么摆出来。`call` 里参数不能省，`gist` 只说一句人话，`in` 和 `out` 必须是对象框。`_io_rows` 更像严格的同桌，看到省略号、中文夹值或者一个没拆开的复合对象，就直接把作业退回去。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "chain",
+     "anchor"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "cards": [
+      {
+       "k": null,
+       "v": "applied: 0",
+       "tone": "default",
+       "lines": [
+        "applied: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "真值 IO 框已验收",
+       "tone": "accent",
+       "lines": [
+        "真值 IO 框已验收"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#_compile_flow_unit",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#_compile_flow_unit",
+       "call": "flow = _compile_flow_unit(repo, idx, u, canon, uwhere, errors)",
+       "gist": "把调用式、输入输出框和步骤合成一个证据单位",
+       "in": [
+        {
+         "var": "u",
+         "rows": [
+          {
+           "k": "call",
+           "v": "'report = scan(repo, full=False, workers=None, scip=None)'"
+          },
+          {
+           "k": "in_boxes",
+           "v": "2"
+          },
+          {
+           "k": "out_boxes",
+           "v": "1"
+          }
+         ]
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "value",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "flow",
+         "rows": [
+          {
+           "k": "call",
+           "v": "'report = scan(repo, full=False, workers=None, scip=None)'",
+           "mark": true
+          },
+          {
+           "k": "in_boxes",
+           "v": "2"
+          },
+          {
+           "k": "out_boxes",
+           "v": "1"
+          },
+          {
+           "k": "value",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "拒绝省略参数的调用式",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_flow_unit",
+         "lines": [
+          357,
+          361
+         ],
+         "reads": [
+          "call"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "函数单位必须有两头",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_flow_unit",
+         "lines": [
+          369,
+          373
+         ],
+         "reads": [
+          "in_boxes",
+          "out_boxes"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "没新增错误才返回单位",
+         "target": "src/code_atlas/semantic/card_compile.py#_compile_flow_unit",
+         "lines": [
+          393,
+          393
+         ],
+         "reads": [
+          "value"
+         ],
+         "writes": [
+          "call"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#_io_rows",
+       "call": "rows = _io_rows(fields, where, errors, max_rows=8, allow_empty=False)",
+       "gist": "把字段字典变成前端可展开的具体值行",
+       "in": [
+        {
+         "var": "fields",
+         "rows": [
+          {
+           "k": "report_files",
+           "v": "227"
+          },
+          {
+           "k": "report_symbols",
+           "v": "2160"
+          },
+          {
+           "k": "nested",
+           "v": "ScanReport(edges=3686)",
+           "sub": [
+            [
+             "files",
+             "227"
+            ],
+            [
+             "symbols",
+             "2160"
+            ],
+            [
+             "edges",
+             "3686"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "value",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "rows",
+         "rows": [
+          {
+           "k": "count",
+           "v": "3",
+           "mark": true
+          },
+          {
+           "k": "value",
+           "v": "[]"
+          },
+          {
+           "k": "nested",
+           "v": "ScanReport(edges=3686)",
+           "sub": [
+            [
+             "files",
+             "227"
+            ],
+            [
+             "symbols",
+             "2160"
+            ],
+            [
+             "edges",
+             "3686"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "拒绝省略号占位",
+         "target": "src/code_atlas/semantic/card_compile.py#_io_rows",
+         "lines": [
+          236,
+          241
+         ],
+         "reads": [
+          "nested"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "拒绝中文夹进代码值",
+         "target": "src/code_atlas/semantic/card_compile.py#_io_rows",
+         "lines": [
+          248,
+          251
+         ],
+         "reads": [
+          "report_files",
+          "report_symbols"
+         ],
+         "writes": [
+          "value"
+         ]
+        },
+        {
+         "text": "通过则追加一行真值",
+         "target": "src/code_atlas/semantic/card_compile.py#_io_rows",
+         "lines": [
+          257,
+          257
+         ],
+         "reads": [
+          "nested"
+         ],
+         "writes": [
+          "count"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "5. 烘焙场景并让浏览器替读者量一遍",
+    "detail": "证据齐了还得变成能点开的东西。`bake_card` 把场景 YAML 烤成 SVG 读的 JSON，`validate_card` 再查锚点、媒体、CSP 和页面体积。`audit_card_browser` 真开一次无头浏览器，看框有没有挤在一起。少一个步骤或边指错地方，这张卡就在编译期被拦下，不会带病进站点。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "anchor",
+     "cards"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "cards": [
+      {
+       "k": null,
+       "v": "applied: 0",
+       "tone": "default",
+       "lines": [
+        "applied: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "真值 IO 框已验收",
+       "tone": "accent",
+       "lines": [
+        "真值 IO 框已验收"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "applied",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "baked",
+       "v": "decision.json",
+       "tone": "ok",
+       "lines": [
+        "decision.json"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cards": {
+      "text": "✓ lint 与几何通过",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     3
+    ],
+    "code": {
+     "target": "src/code_atlas/explainer_kit/media.py#bake_card",
+     "units": [
+      {
+       "target": "src/code_atlas/explainer_kit/media.py#bake_card",
+       "call": "baked = bake_card(out_card_dir, only=None, allow_run=None)",
+       "gist": "把场景 YAML 烤成随卡携带的媒体清单",
+       "in": [
+        {
+         "var": "out_card_dir",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'dec-01'"
+          },
+          {
+           "k": "media",
+           "v": "'media/scenes/decision.yaml'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "only",
+           "v": "None"
+          },
+          {
+           "k": "allow_run",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "baked",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "written",
+           "v": "{'decision': {'kind': 'scene', 'steps': 6}}",
+           "sub": [
+            [
+             "decision",
+             "'media/decision.json'"
+            ],
+            [
+             "steps",
+             "6"
+            ]
+           ]
+          },
+          {
+           "k": "name",
+           "v": "'dec-01'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "收集需要烘焙的场景名",
+         "target": "src/code_atlas/explainer_kit/media.py#bake_card",
+         "lines": [
+          1734,
+          1734
+         ],
+         "reads": [
+          "media"
+         ],
+         "writes": [
+          "written"
+         ]
+        },
+        {
+         "text": "逐份写出媒体清单",
+         "target": "src/code_atlas/explainer_kit/media.py#bake_card",
+         "lines": [
+          1750,
+          1750
+         ],
+         "reads": [
+          "media"
+         ],
+         "writes": [
+          "written"
+         ]
+        },
+        {
+         "text": "返回烘焙结果",
+         "target": "src/code_atlas/explainer_kit/media.py#bake_card",
+         "lines": [
+          1754,
+          1754
+         ],
+         "reads": [
+          "name",
+          "media"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/explainers.py#validate_card",
+       "call": "validation = validate_card(repo, out_card_dir, idx=idx, browser=True)",
+       "gist": "检查清单、锚点、媒体与浏览器几何",
+       "in": [
+        {
+         "var": "out_card_dir",
+         "rows": [
+          {
+           "k": "card_yaml",
+           "v": "'card.yaml'"
+          },
+          {
+           "k": "index_html",
+           "v": "'index.html'"
+          },
+          {
+           "k": "anchors",
+           "v": "12"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "browser",
+           "v": "True"
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "validation",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "anchors",
+           "v": "12"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "先过页面结构 lint",
+         "target": "src/code_atlas/semantic/explainers.py#validate_card",
+         "lines": [
+          201,
+          201
+         ],
+         "reads": [
+          "card_yaml",
+          "index_html"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "再用浏览器量几何",
+         "target": "src/code_atlas/semantic/explainers.py#validate_card",
+         "lines": [
+          248,
+          248
+         ],
+         "reads": [
+          "browser"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "没有错误才算通过",
+         "target": "src/code_atlas/semantic/explainers.py#validate_card",
+         "lines": [
+          254,
+          254
+         ],
+         "reads": [
+          "errors",
+          "anchors"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "6. 通过门禁的卡才写进地图",
+    "detail": "最后一步像给验收合格的箱子贴封条。`apply_card` 再校验一次，给每个锚点记下源码哈希，连 HTML 和媒体一起写进 `.codemap/explainers`。`compile_specs` 确认五张卡都没掉链子，才调用 `changeset.apply` 生成架构漫游。于是读者点的每一步，背后都有当时的源码和责任卡。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cards",
+     "status"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "cards": [
+      {
+       "k": null,
+       "v": "applied: 0",
+       "tone": "default",
+       "lines": [
+        "applied: 0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "真值 IO 框已验收",
+       "tone": "accent",
+       "lines": [
+        "真值 IO 框已验收"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "applied",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "baked",
+       "v": "decision.json",
+       "tone": "ok",
+       "lines": [
+        "decision.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "tour",
+       "v": "'architecture-highlights'",
+       "tone": "ok",
+       "lines": [
+        "'architecture-highlights'"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "status": {
+      "text": "✓ report.ok=True",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     4
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/explainers.py#apply_card",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/explainers.py#apply_card",
+       "call": "applied = apply_card(repo, out_card_dir, run=None, idx=idx, browser=True)",
+       "gist": "把通过校验的卡片和锚点哈希写进语义层",
+       "in": [
+        {
+         "var": "out_card_dir",
+         "rows": [
+          {
+           "k": "card_id",
+           "v": "'dec-01'"
+          },
+          {
+           "k": "anchors",
+           "v": "12"
+          },
+          {
+           "k": "html",
+           "v": "'index.html'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "run",
+           "v": "None"
+          },
+          {
+           "k": "browser",
+           "v": "True"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "applied",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "anchor_hashes",
+           "v": "12",
+           "mark": true
+          },
+          {
+           "k": "written",
+           "v": "card.yaml + index.html + media",
+           "sub": [
+            [
+             "card_yaml",
+             "'card.yaml'"
+            ],
+            [
+             "index_html",
+             "'index.html'"
+            ],
+            [
+             "media",
+             "'media/decision.json'"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "落库前再验一次卡",
+         "target": "src/code_atlas/semantic/explainers.py#apply_card",
+         "lines": [
+          339,
+          339
+         ],
+         "reads": [
+          "card_id",
+          "browser"
+         ],
+         "writes": [
+          "ok"
+         ]
+        },
+        {
+         "text": "记录锚点哈希与 run",
+         "target": "src/code_atlas/semantic/explainers.py#apply_card",
+         "lines": [
+          364,
+          364
+         ],
+         "reads": [
+          "anchors",
+          "run"
+         ],
+         "writes": [
+          "anchor_hashes"
+         ]
+        },
+        {
+         "text": "写入卡片正文和媒体",
+         "target": "src/code_atlas/semantic/explainers.py#apply_card",
+         "lines": [
+          366,
+          366
+         ],
+         "reads": [
+          "html",
+          "anchors"
+         ],
+         "writes": [
+          "written"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+       "call": "tour_report = changeset.apply(repo, cs)",
+       "gist": "用五张卡的挂点生成架构带读路线",
+       "in": [
+        {
+         "var": "cs",
+         "rows": [
+          {
+           "k": "intent",
+           "v": "'compile-architecture-tour'"
+          },
+          {
+           "k": "steps",
+           "v": "[5 card steps]",
+           "sub": [
+            [
+             "[0]",
+             "{'at': 'src/code_atlas/scan.py#scan', 'card': 'repo-blueprint'}"
+            ],
+            [
+             "[1]",
+             "{'at': 'src/code_atlas/semantic/card_compile.py#compile_specs', 'card': 'dec-01'}"
+            ],
+            [
+             "[4]",
+             "{'at': 'frontend/src/paneLayout.ts#computePaneSizing', 'card': 'dec-04'}"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "var": "applied",
+         "rows": [
+          {
+           "k": "cards",
+           "v": "['repo-blueprint', 'dec-01', 'dec-02', 'dec-03', 'dec-04']"
+          },
+          {
+           "k": "ok",
+           "v": "True"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "report",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "applied",
+           "v": "5"
+          },
+          {
+           "k": "tour",
+           "v": "'architecture-highlights'",
+           "mark": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "逐张应用编译产物",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          885,
+          885
+         ],
+         "reads": [
+          "cards"
+         ],
+         "writes": [
+          "applied"
+         ]
+        },
+        {
+         "text": "生成 architecture 漫游",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          908,
+          908
+         ],
+         "reads": [
+          "steps",
+          "intent"
+         ],
+         "writes": [
+          "tour"
+         ]
+        },
+        {
+         "text": "返回整批成功报告",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          832,
+          832
+         ],
+         "reads": [
+          "ok",
+          "steps"
+         ],
+         "writes": [
+          "applied"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T05:21:59+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "c4df4e7e5ebef317"
+ }
+}

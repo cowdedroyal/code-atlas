@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 1. 单文件卡稿编译器：省略号、假行号、整份大文件当场打回</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景主骨架</span><i>→</i><span class="on">★ 1. 卡稿门禁</span><i>→</i><span>2. 生词跳转</span><i>→</i><span>3. 活体沙箱</span><i>→</i><span>4. 三栏不挤</span></ex-map>
+  <p class="ex-lead">一份 repo-blueprint.yaml 想变成地图上的讲解卡，为什么非要写完整调用式、真字段值和源码原文？</p>
+  <details class="ex-quiz">
+    <summary>先想 10 秒：卡稿里手写行号、把参数省略掉，或拿整份大文件当单位，编译器为什么不能放过去？</summary>
+    <p>行号会漂移，省略参数看不出 B = f(A)，整文件又不是最小符号单位。编译链用 <code>path#Symbol</code>、<code>match</code> 原文和具体 IO 值把证据钉死。</p>
+  </details>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="五份卡稿从目录进入编译链，逐帧被校验成带源码锚点的活体讲解卡。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸做法：作者手写 HTML、行号和一句函数说明">代码挪几行，行号就指错地方。参数省略、复合值一笔带过，讲解和真源码只能靠读者脑补；静态亮灯图也能混过 review。</ex-alt>
+    <ex-pick label="本仓破局巧思：DSL 先编译成有锚点的证据链 [有据：card_compile.py、code_anchor.py]">逐帧锁到最小符号单位，完整 call 与 in/out 真值必须和字段读写对上，match 由 Tree-sitter 找 AST 行段。<b>真实代价</b>：DSL 很硬，源码改字、值超 180 字或动态帧不足都得返工，Chrome 审计还会拉长编译时间。[推演：从校验分支反推]</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1：卡稿里的 match 为什么不用作者手写行号？</summary>
+    <p><a href="atlas://src/code_atlas/semantic/card_compile.py#_compile_unit_steps">_compile_unit_steps</a> 把片段交给 resolve_anchor，再让 <a href="atlas://src/code_atlas/code_anchor.py#resolve_anchor">resolve_anchor</a> 用 Tree-sitter 定位真实行段。片段找不到就整张卡报错。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2：把 in/out 写成一句中文，或把复合值只留一个空壳类名，会怎样？</summary>
+    <p>过不了 <a href="atlas://src/code_atlas/semantic/card_compile.py#_io_rows">_io_rows</a>。它要求对象框、代码字面量和具体 sub 字段，中文解释只能放进 gist 或 steps 的 text。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>汇总入口在 <a href="atlas://src/code_atlas/semantic/card_compile.py#compile_specs">compile_specs</a>，单卡门禁看 <a href="atlas://src/code_atlas/semantic/card_compile.py#compile_one_spec">compile_one_spec</a>，行段解析看 <a href="atlas://src/code_atlas/code_anchor.py#resolve_anchor">resolve_anchor</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① match 必须抄当前源码原文；② reads/writes/mark 只能是 in/out 框里的字段；③ 至少 2 帧用 patch/append/badge；④ 单位必须精确到 path#Symbol。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

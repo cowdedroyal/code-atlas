@@ -1,0 +1,1989 @@
+{
+ "kind": "scene",
+ "id": "blueprint",
+ "scene": {
+  "size": [
+   811,
+   621
+  ],
+  "nodes": [
+   {
+    "id": "repo",
+    "kind": "box",
+    "at": [
+     122,
+     100
+    ],
+    "size": [
+     182,
+     62.0
+    ],
+    "text": "code-atlas 隔离副本",
+    "sub": "227 个发现文件",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "state",
+    "kind": "record",
+    "at": [
+     440,
+     36
+    ],
+    "size": [
+     250.0,
+     190.0
+    ],
+    "text": "流水线状态表",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "files",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "symbols",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "regions",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "cards",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "site",
+      "v": "未构建",
+      "tone": "default",
+      "lines": [
+       "未构建"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "index",
+    "kind": "chip",
+    "at": [
+     218,
+     292
+    ],
+    "size": [
+     113,
+     42.0
+    ],
+    "text": "index.sqlite",
+    "sub": "结构与边",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "meaning",
+    "kind": "chip",
+    "at": [
+     467,
+     292
+    ],
+    "size": [
+     126,
+     42.0
+    ],
+    "text": ".codemap 语义",
+    "sub": "中文区域与关系",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "cards",
+    "kind": "list",
+    "at": [
+     36,
+     400
+    ],
+    "size": [
+     250.0,
+     185.0
+    ],
+    "text": "讲解卡队列",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "等待 5 张卡稿",
+      "tone": "default",
+      "lines": [
+       "等待 5 张卡稿"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "stage",
+    "kind": "chip",
+    "at": [
+     422,
+     472
+    ],
+    "size": [
+     121,
+     42.0
+    ],
+    "text": "当前站点",
+    "sub": "等待 build_site",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "done",
+    "kind": "chip",
+    "at": [
+     679,
+     472
+    ],
+    "size": [
+     96,
+     42.0
+    ],
+    "text": "完成",
+    "sub": "离线可点开",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "repo",
+    "to": "index",
+    "label": "解析",
+    "dashed": false,
+    "lines": [
+     "解析"
+    ]
+   },
+   {
+    "from": "index",
+    "to": "meaning",
+    "label": "挂语义",
+    "dashed": false,
+    "lines": [
+     "挂语义"
+    ]
+   },
+   {
+    "from": "meaning",
+    "to": "cards",
+    "label": "烤卡片",
+    "dashed": false,
+    "lines": [
+     "烤卡片"
+    ]
+   },
+   {
+    "from": "cards",
+    "to": "stage",
+    "label": "导站点",
+    "dashed": false,
+    "lines": [
+     "导站点"
+    ]
+   },
+   {
+    "from": "stage",
+    "to": "done",
+    "label": "可浏览",
+    "dashed": false,
+    "lines": [
+     "可浏览"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "1. 把仓库压成一份结构索引",
+    "detail": "先把这个副本当普通仓库交给 `scan`。它挨个看文件有没有变，没变的就复用 `facts_cache` 里的旧结果，变了才重新解析。`Resolver` 再拿全仓事实把调用和导入连成边。跑完像给仓库拍了张带坐标的 X 光片，227 个文件里筛出 181 个上地图，2160 个符号和 3686 条边都落进 SQLite。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "repo",
+     "index",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "0",
+       "tone": "default",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "0",
+       "tone": "default",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "index.sqlite 就绪",
+       "tone": "ok",
+       "lines": [
+        "index.sqlite 就绪"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "index": {
+      "text": "✓ 扫描完成",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/code_atlas/scan.py#scan",
+     "units": [
+      {
+       "target": "src/code_atlas/scan.py#scan",
+       "call": "report = scan(repo, full=False, workers=None, scip=None)",
+       "gist": "把磁盘上的文件变成符号、边和扫描计数",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas')"
+          },
+          {
+           "k": "files",
+           "v": "227"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "full",
+           "v": "False"
+          },
+          {
+           "k": "workers",
+           "v": "None"
+          },
+          {
+           "k": "scip",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "report",
+         "rows": [
+          {
+           "k": "files",
+           "v": "227"
+          },
+          {
+           "k": "symbols",
+           "v": "2160",
+           "mark": true
+          },
+          {
+           "k": "edges",
+           "v": "3686"
+          }
+         ],
+         "type": "ScanReport",
+         "type_target": "src/code_atlas/scan.py#ScanReport",
+         "more": [
+          {
+           "k": "parsed",
+           "v": "88"
+          },
+          {
+           "k": "reused",
+           "v": "93"
+          },
+          {
+           "k": "seconds",
+           "v": "1.52"
+          },
+          {
+           "k": "failed",
+           "v": "list[str] = field(default_factory=list)",
+           "schema": true
+          },
+          {
+           "k": "syntax_errors",
+           "v": "list[dict] = field(default_factory=list)",
+           "schema": true
+          },
+          {
+           "k": "span_violations",
+           "v": "list[str] = field(default_factory=list)",
+           "schema": true
+          },
+          {
+           "k": "renamed",
+           "v": "int = 0",
+           "schema": true
+          },
+          {
+           "k": "stats",
+           "v": "dict = field(default_factory=dict)",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "复用没变文件的旧解析结果",
+         "target": "src/code_atlas/scan.py#scan",
+         "lines": [
+          65,
+          65
+         ],
+         "reads": [
+          "path",
+          "full"
+         ],
+         "writes": [
+          "files"
+         ]
+        },
+        {
+         "text": "在全仓事实上重算引用边",
+         "target": "src/code_atlas/scan.py#scan",
+         "lines": [
+          125,
+          125
+         ],
+         "reads": [
+          "files"
+         ],
+         "writes": [
+          "edges"
+         ]
+        },
+        {
+         "text": "数清这次拿到多少符号",
+         "target": "src/code_atlas/scan.py#scan",
+         "lines": [
+          191,
+          191
+         ],
+         "reads": [
+          "files"
+         ],
+         "writes": [
+          "symbols"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/graphdata.py#load_index",
+       "call": "idx = load_index(repo)",
+       "gist": "把 SQLite 行还原成后面各命令共用的内存图",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas')"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "idx",
+         "rows": [
+          {
+           "k": "mapped",
+           "v": "dict(path='src/code_atlas/scan.py', kind='source', lang='python', rank=0.47)",
+           "sub": [
+            [
+             "src/code_atlas/scan.py",
+             "dict(kind='source', lang='python', rank=0.47)"
+            ],
+            [
+             "frontend/src/UnitFlow.tsx",
+             "dict(kind='source', lang='tsx', rank=0.12)"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "symbols",
+           "v": "2160"
+          },
+          {
+           "k": "edges",
+           "v": "3686"
+          }
+         ],
+         "type": "Index",
+         "type_target": "src/code_atlas/graphdata.py#Index",
+         "more": [
+          {
+           "k": "repo",
+           "v": "Path",
+           "schema": true
+          },
+          {
+           "k": "files",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "fw",
+           "v": "dict[tuple[str, str], float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "ftypes",
+           "v": "dict[tuple[str, str], set] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "rank",
+           "v": "dict[str, float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "in_deg",
+           "v": "dict[str, int] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "aliases",
+           "v": "dict[str, str] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "meta",
+           "v": "dict[str, str | None] = field(default_factory=dict)",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "读出所有文件行",
+         "target": "src/code_atlas/graphdata.py#load_index",
+         "lines": [
+          66,
+          66
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "mapped"
+         ]
+        },
+        {
+         "text": "只保留上地图文件的符号",
+         "target": "src/code_atlas/graphdata.py#load_index",
+         "lines": [
+          68,
+          68
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "symbols"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "2. 中文区域和关系先过校验再落盘",
+    "detail": "结构图只会告诉你谁调用了谁，不会说「去掉这块会失去什么能力」。所以接着写 `changeset`，把 11 个中文能力区域、35 条归属规则、摘要和 25 条关系一起交给 `validate`。它逐个查 ID、证据和未归属文件，像过安检一样全绿了，`apply` 才原子写进 `.codemap`，还顺手留下能回滚的快照。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "index",
+     "meaning",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "11",
+       "tone": "ok",
+       "lines": [
+        "11"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "0",
+       "tone": "default",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "181/181 已归属",
+       "tone": "ok",
+       "lines": [
+        "181/181 已归属"
+       ],
+       "stacked": false
+      }
+     ],
+     "cards": [
+      {
+       "k": null,
+       "v": "等待 5 张卡稿",
+       "tone": "default",
+       "lines": [
+        "等待 5 张卡稿"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "语义层通过 validate",
+       "tone": "accent",
+       "lines": [
+        "语义层通过 validate"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "meaning": {
+      "text": "✓ 中文语义",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/changeset.py#validate",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/changeset.py#validate",
+       "call": "validation = validate(repo, cs, idx=idx)",
+       "gist": "把候选中文语义改成全绿或带错误的校验报告",
+       "in": [
+        {
+         "var": "cs",
+         "rows": [
+          {
+           "k": "config",
+           "v": "dict(language='zh')",
+           "sub": [
+            [
+             "language",
+             "'zh'"
+            ]
+           ]
+          },
+          {
+           "k": "regions",
+           "v": "11"
+          },
+          {
+           "k": "assign",
+           "v": "35"
+          },
+          {
+           "k": "notes",
+           "v": "34"
+          },
+          {
+           "k": "relations",
+           "v": "25"
+          }
+         ]
+        },
+        {
+         "var": "idx",
+         "rows": [
+          {
+           "k": "mapped",
+           "v": "181"
+          },
+          {
+           "k": "symbols",
+           "v": "2160"
+          }
+         ],
+         "type": "Index",
+         "type_target": "src/code_atlas/graphdata.py#Index",
+         "more": [
+          {
+           "k": "repo",
+           "v": "Path",
+           "schema": true
+          },
+          {
+           "k": "files",
+           "v": "dict[str, dict]",
+           "schema": true
+          },
+          {
+           "k": "edges",
+           "v": "list[dict]",
+           "schema": true
+          },
+          {
+           "k": "fw",
+           "v": "dict[tuple[str, str], float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "ftypes",
+           "v": "dict[tuple[str, str], set] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "rank",
+           "v": "dict[str, float] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "in_deg",
+           "v": "dict[str, int] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "aliases",
+           "v": "dict[str, str] = field(default_factory=dict)",
+           "schema": true
+          },
+          {
+           "k": "meta",
+           "v": "dict[str, str | None] = field(default_factory=dict)",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "validation",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ],
+         "more": [
+          {
+           "k": "state",
+           "v": "dict(regions=11, assigned=181, unassigned=0)",
+           "sub": [
+            [
+             "regions",
+             "11"
+            ],
+            [
+             "assigned",
+             "181"
+            ],
+            [
+             "unassigned",
+             "0"
+            ]
+           ]
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "在语义副本上跑全量校验",
+         "target": "src/code_atlas/semantic/changeset.py#apply",
+         "lines": [
+          444,
+          444
+         ],
+         "reads": [
+          "regions",
+          "assign",
+          "mapped"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/changeset.py#apply",
+       "call": "applied = apply(repo, cs, run=None)",
+       "gist": "把校验通过的语义原子写进可回滚的文本层",
+       "in": [
+        {
+         "var": "validation",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "applied",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "run",
+           "v": "'run-20261202-131031'",
+           "mark": true
+          }
+         ],
+         "more": [
+          {
+           "k": "state",
+           "v": "{v: 'dict(regions=11, assigned=181, unassigned=0)', sub: {regions: 11, assigned: 181, unassigned: 0}}"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "把语义快照写入 .codemap",
+         "target": "src/code_atlas/semantic/changeset.py#apply",
+         "lines": [
+          492,
+          492
+         ],
+         "reads": [
+          "ok"
+         ],
+         "writes": [
+          "run"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "3. 二十五个黑话挂上随点随看的解释",
+    "detail": "接着处理最容易劝退新人的字段名。`glossary.yaml` 里每个词都写清内存里装的是什么、拿当前仓库哪件事当例子。`apply_glossary` 读完 YAML，拿词条名和 `shape` 里的类型名去索引里找定义，找到就补一个跳转目标。25 个词写进 `.codemap/glossary.yaml` 后，右栏再遇到 `anchor_hashes` 这种名字就不用靠猜了。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "meaning",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "11",
+       "tone": "ok",
+       "lines": [
+        "11"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "生词本 25 条",
+       "tone": "ok",
+       "lines": [
+        "生词本 25 条"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "字段名可跳定义",
+       "tone": "ok",
+       "lines": [
+        "字段名可跳定义"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "meaning": {
+      "text": "↗ 术语已链接",
+      "tone": "accent"
+     }
+    },
+    "code": {
+     "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+       "call": "result = apply_glossary(repo, source)",
+       "gist": "把生词小抄写进站点能读到的共享文件",
+       "in": [
+        {
+         "var": "source",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/glossary.yaml')"
+          },
+          {
+           "k": "terms",
+           "v": "25"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "result",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "terms",
+           "v": "25",
+           "mark": true
+          },
+          {
+           "k": "path",
+           "v": "'.codemap/glossary.yaml'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "把 YAML 变成词条和错误清单",
+         "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+         "lines": [
+          125,
+          125
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "原子写入 .codemap 的生词本",
+         "target": "src/code_atlas/semantic/glossary.py#apply_glossary",
+         "lines": [
+          146,
+          146
+         ],
+         "reads": [
+          "terms"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "4. 五份卡稿汇总成一套带读路线",
+    "detail": "到 `compile_specs` 这一步，草稿目录里的五张卡终于排成一队。它先按 `order` 给每张卡配好统一导航，再一张张交给 `compile_one_spec`。只要哪张卡的省略号、错误锚点或静态灯箱没过门，整批就停住，不会把半套讲解写进地图。全绿以后才应用五张卡，并用各自的 `tour_at` 串出 `architecture-highlights`。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cards",
+     "meaning",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "11",
+       "tone": "ok",
+       "lines": [
+        "11"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "5 张全部 ok",
+       "tone": "ok",
+       "lines": [
+        "5 张全部 ok"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "tour 已生成",
+       "tone": "ok",
+       "lines": [
+        "tour 已生成"
+       ],
+       "stacked": false
+      }
+     ],
+     "cards": [
+      {
+       "k": null,
+       "v": "等待 5 张卡稿",
+       "tone": "default",
+       "lines": [
+        "等待 5 张卡稿"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "语义层通过 validate",
+       "tone": "accent",
+       "lines": [
+        "语义层通过 validate"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "repo-blueprint",
+       "tone": "accent",
+       "lines": [
+        "repo-blueprint"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "dec-01 至 dec-04",
+       "tone": "accent",
+       "lines": [
+        "dec-01 至 dec-04"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cards": {
+      "text": "✓ 自动漫游",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+       "call": "report = compile_specs(repo, specs, out_dir=None, apply=True, build_tour=True, tour_id=\"architecture-highlights\", tour_title=None, browser=True)",
+       "gist": "把五份卡稿变成已落库的卡片和一条漫游",
+       "in": [
+        {
+         "var": "specs",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs')"
+          },
+          {
+           "k": "files",
+           "v": "5"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "out_dir",
+           "v": "None"
+          },
+          {
+           "k": "apply",
+           "v": "True"
+          },
+          {
+           "k": "build_tour",
+           "v": "True"
+          },
+          {
+           "k": "tour_id",
+           "v": "'architecture-highlights'"
+          },
+          {
+           "k": "tour_title",
+           "v": "None"
+          },
+          {
+           "k": "browser",
+           "v": "True"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "report",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "cards",
+           "v": "list(5 ids)",
+           "sub": [
+            [
+             "[0]",
+             "'repo-blueprint'"
+            ],
+            [
+             "[1]",
+             "'dec-01'"
+            ],
+            [
+             "[2]",
+             "'dec-02'"
+            ],
+            [
+             "[3]",
+             "'dec-03'"
+            ],
+            [
+             "[4]",
+             "'dec-04'"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "tour",
+           "v": "'architecture-highlights'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "逐张编译并收齐所有错误",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          872,
+          872
+         ],
+         "reads": [
+          "files",
+          "apply"
+         ],
+         "writes": [
+          "cards"
+         ]
+        },
+        {
+         "text": "全部通过后生成架构漫游",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_specs",
+         "lines": [
+          908,
+          908
+         ],
+         "reads": [
+          "build_tour"
+         ],
+         "writes": [
+          "tour"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "5. 单张卡稿烤成场景并通过几何检查",
+    "detail": "汇总背后，每份 YAML 都要单独过一遍 `compile_one_spec`。它把逐帧 `units` 钉到 `path#Symbol`，查完整调用式和真值，把源码片段换成真实行段，再数有没有至少两帧 `patch`、`append` 或 `badge` 让状态动起来。写出的 HTML 和场景交给 `bake_card`，随后 `validate_card` 连锚点、数字出处、lint 和浏览器几何一起查。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cards"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "11",
+       "tone": "ok",
+       "lines": [
+        "11"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "单卡 HTML + scene",
+       "tone": "ok",
+       "lines": [
+        "单卡 HTML + scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "Chrome 几何通过",
+       "tone": "ok",
+       "lines": [
+        "Chrome 几何通过"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cards": {
+      "text": "⚡ 动态帧 4",
+      "tone": "accent"
+     }
+    },
+    "code": {
+     "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+       "call": "rep = compile_one_spec(repo, idx, spec_path, out_card_dir, nav_items=nav_items, browser=True)",
+       "gist": "把一份卡稿变成待校验的 HTML 与场景文件",
+       "in": [
+        {
+         "var": "spec_path",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/repo-blueprint.yaml')"
+          },
+          {
+           "k": "frames",
+           "v": "7"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "out_card_dir",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/_compiled/repo-blueprint')"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "rep",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "id",
+           "v": "'repo-blueprint'"
+          },
+          {
+           "k": "compiled_steps",
+           "v": "7",
+           "mark": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "读入这一份卡稿",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+         "lines": [
+          676,
+          676
+         ],
+         "reads": [
+          "path",
+          "frames"
+         ],
+         "writes": [
+          "compiled_steps"
+         ]
+        },
+        {
+         "text": "烤出场景与媒体清单",
+         "target": "src/code_atlas/semantic/card_compile.py#compile_one_spec",
+         "lines": [
+          803,
+          803
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/semantic/explainers.py#validate_card",
+       "call": "validation = validate_card(repo, out_card_dir, idx=idx, browser=True)",
+       "gist": "在落库前把卡片的安全与几何问题拦下",
+       "in": [
+        {
+         "var": "rep",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "id",
+           "v": "'repo-blueprint'"
+          },
+          {
+           "k": "compiled_steps",
+           "v": "7"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "validation",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "warnings",
+           "v": "[]"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "检查 HTML 与媒体是否合规",
+         "target": "src/code_atlas/semantic/explainers.py#validate_card",
+         "lines": [
+          201,
+          201
+         ],
+         "reads": [
+          "id"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "让真实浏览器核对框是否重叠",
+         "target": "src/code_atlas/semantic/explainers.py#validate_card",
+         "lines": [
+          248,
+          248
+         ],
+         "reads": [
+          "ok"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "6. 卡片带着锚点哈希正式进地图",
+    "detail": "校验过了还不算入库，`apply_card` 才把 `card.yaml`、`index.html` 和烤好的媒体写进 `.codemap/explainers`。它顺便给每个锚点记下源码哈希，像在每张卡片背面盖了日期章。哪天函数改了，地图会提醒这张讲解该复核，不会装作什么都没发生。相同内容重跑也不会多制造一个 run。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cards",
+     "meaning"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "cards": [
+      {
+       "k": null,
+       "v": "等待 5 张卡稿",
+       "tone": "default",
+       "lines": [
+        "等待 5 张卡稿"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "语义层通过 validate",
+       "tone": "accent",
+       "lines": [
+        "语义层通过 validate"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "repo-blueprint",
+       "tone": "accent",
+       "lines": [
+        "repo-blueprint"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "dec-01 至 dec-04",
+       "tone": "accent",
+       "lines": [
+        "dec-01 至 dec-04"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "5 张带 anchor_hashes 入库",
+       "tone": "accent",
+       "lines": [
+        "5 张带 anchor_hashes 入库"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cards": {
+      "text": "✓ 可回滚",
+      "tone": "ok"
+     }
+    },
+    "code": {
+     "target": "src/code_atlas/semantic/explainers.py#apply_card",
+     "units": [
+      {
+       "target": "src/code_atlas/semantic/explainers.py#apply_card",
+       "call": "applied = apply_card(repo, out_card_dir, run=None, idx=idx, browser=True)",
+       "gist": "把通过校验的卡片和锚点哈希写进语义层",
+       "in": [
+        {
+         "var": "validation",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "warnings",
+           "v": "[]"
+          }
+         ]
+        },
+        {
+         "var": "out_card_dir",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/specs/_compiled/repo-blueprint')"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "applied",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "run",
+           "v": "'run-20261202-131500'"
+          },
+          {
+           "k": "unchanged",
+           "v": "False"
+          },
+          {
+           "k": "anchor_hashes",
+           "v": "dict(12 entries)",
+           "sub": [
+            [
+             "src/code_atlas/scan.py#scan",
+             "'sha1:7f3a9c2e'"
+            ],
+            [
+             "frontend/src/UnitFlow.tsx#UnitFlow",
+             "'sha1:2b8d41f6'"
+            ]
+           ],
+           "mark": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "补上锚点哈希与 run 时间",
+         "target": "src/code_atlas/semantic/explainers.py#apply_card",
+         "lines": [
+          364,
+          364
+         ],
+         "reads": [
+          "ok"
+         ],
+         "writes": [
+          "anchor_hashes"
+         ]
+        },
+        {
+         "text": "写入卡片正文和 HTML",
+         "target": "src/code_atlas/semantic/explainers.py#apply_card",
+         "lines": [
+          366,
+          366
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "run"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "7. 所有东西收成不需要后端的站点",
+    "detail": "最后 `build_data` 把索引、中文区域、25 条关系、生词本、五张卡和漫游压进 `graph.json`，符号与源码按 chunk 拆开。`build_site` 再复制查看器，把 `graph.json`、`search.json`、卡片页和源码块写进 `.codemap/cache/site`。浏览器只拿静态文件，点区域、点术语、点卡片都能走，服务端不用一直守着。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cards",
+     "stage",
+     "done",
+     "state"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "state": [
+      {
+       "k": "files",
+       "v": "227",
+       "tone": "ok",
+       "lines": [
+        "227"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "symbols",
+       "v": "2160",
+       "tone": "ok",
+       "lines": [
+        "2160"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "regions",
+       "v": "11",
+       "tone": "ok",
+       "lines": [
+        "11"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cards",
+       "v": "5 张已发布",
+       "tone": "ok",
+       "lines": [
+        "5 张已发布"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "site",
+       "v": "ok: true / viewer: true",
+       "tone": "ok",
+       "lines": [
+        "ok: true / viewer: true"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "done": {
+      "text": "✓ 离线站点",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     3,
+     4
+    ],
+    "code": {
+     "target": "src/code_atlas/site.py#build_data",
+     "units": [
+      {
+       "target": "src/code_atlas/site.py#build_data",
+       "call": "data = build_data(repo, include_source=True, stable_layout=True, repack=False)",
+       "gist": "把索引和语义汇成浏览器会读的图与分块数据",
+       "in": [
+        {
+         "var": "repo",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas')"
+          },
+          {
+           "k": "regions",
+           "v": "11"
+          },
+          {
+           "k": "cards",
+           "v": "5"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "include_source",
+           "v": "True"
+          },
+          {
+           "k": "stable_layout",
+           "v": "True"
+          },
+          {
+           "k": "repack",
+           "v": "False"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "data",
+         "rows": [
+          {
+           "k": "graph",
+           "v": "dict(meta=8 keys, regions=11, tours=1, explainers=5)",
+           "sub": [
+            [
+             "meta.symbols",
+             "2160"
+            ],
+            [
+             "meta.files_mapped",
+             "181"
+            ],
+            [
+             "regions",
+             "11"
+            ],
+            [
+             "tours",
+             "1"
+            ],
+            [
+             "explainers",
+             "5"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "search",
+           "v": "2160"
+          },
+          {
+           "k": "cards",
+           "v": "5"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "把中文语义排进站点区域",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          102,
+          102
+         ],
+         "reads": [
+          "regions"
+         ],
+         "writes": [
+          "graph"
+         ]
+        },
+        {
+         "text": "把生词本挂到图上",
+         "target": "src/code_atlas/site.py#build_data",
+         "lines": [
+          187,
+          187
+         ],
+         "reads": [
+          "cards"
+         ],
+         "writes": [
+          "graph"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/code_atlas/site.py#build_site",
+       "call": "site = build_site(repo, out, include_source=True, refresh_index=True, repack=False, force=False)",
+       "gist": "把图数据、查看器和卡片页复制到静态目录",
+       "in": [
+        {
+         "var": "out",
+         "rows": [
+          {
+           "k": "path",
+           "v": "Path('C:/Users/tavianwang/AppData/Local/Temp/codex-code-atlas-v10/code-atlas/.codemap/cache/site')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "include_source",
+           "v": "True"
+          },
+          {
+           "k": "refresh_index",
+           "v": "True"
+          },
+          {
+           "k": "repack",
+           "v": "False"
+          },
+          {
+           "k": "force",
+           "v": "False"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "site",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "viewer",
+           "v": "True"
+          },
+          {
+           "k": "explainers",
+           "v": "5"
+          },
+          {
+           "k": "regions",
+           "v": "11"
+          },
+          {
+           "k": "symbols",
+           "v": "2160"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "生成当前索引对应的图数据",
+         "target": "src/code_atlas/site.py#build_site",
+         "lines": [
+          415,
+          415
+         ],
+         "reads": [
+          "path",
+          "include_source"
+         ],
+         "writes": [
+          "viewer"
+         ]
+        },
+        {
+         "text": "写入站点自己的文件清单",
+         "target": "src/code_atlas/site.py#build_site",
+         "lines": [
+          455,
+          455
+         ],
+         "reads": [
+          "path"
+         ],
+         "writes": [
+          "ok"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T05:21:54+00:00",
+ "sources": {
+  "media/scenes/blueprint.yaml": "31bf3475e3f78844"
+ }
+}

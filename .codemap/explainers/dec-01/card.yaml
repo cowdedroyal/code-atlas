@@ -1,0 +1,37 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-01
+kind: decision
+title: ★ 1. 单文件卡稿编译器：省略号、假行号、整份大文件当场打回
+questions:
+- 一份 repo-blueprint.yaml 想变成地图上的讲解卡，为什么非要写完整调用式、真字段值和源码原文？
+summary: compile_specs 把卡稿送过最小单位、真实 IO、AST 锚点、活体动画和沙箱校验，再统一落库与建漫游。
+anchors:
+- src/code_atlas/semantic/card_compile.py#compile_specs
+- src/code_atlas/semantic/card_compile.py#compile_one_spec
+- src/code_atlas/semantic/card_compile.py#_compile_step_units
+- src/code_atlas/semantic/card_compile.py#_compile_unit_steps
+- src/code_atlas/code_anchor.py#resolve_anchor
+- src/code_atlas/semantic/card_compile.py#_compile_flow_unit
+- src/code_atlas/semantic/card_compile.py#_io_rows
+- src/code_atlas/explainer_kit/media.py#bake_card
+- src/code_atlas/semantic/explainers.py#validate_card
+- src/code_atlas/semantic/explainers.py#apply_card
+tags:
+- card
+- contract
+- code-anchor
+language: zh
+anchor_hashes:
+  src/code_atlas/semantic/card_compile.py#compile_specs: 4afe740d7435955f
+  src/code_atlas/semantic/card_compile.py#compile_one_spec: 5741f5f00ea5d244
+  src/code_atlas/semantic/card_compile.py#_compile_step_units: 74f78c010ec87396
+  src/code_atlas/semantic/card_compile.py#_compile_unit_steps: 467060f0a28a7abc
+  src/code_atlas/code_anchor.py#resolve_anchor: 911b5b0348563912
+  src/code_atlas/semantic/card_compile.py#_compile_flow_unit: 169db49815f82e62
+  src/code_atlas/semantic/card_compile.py#_io_rows: 752d3396b6103b47
+  src/code_atlas/explainer_kit/media.py#bake_card: 2a8e0d5a0b2fc32a
+  src/code_atlas/semantic/explainers.py#validate_card: cf14be5d9bc9938a
+  src/code_atlas/semantic/explainers.py#apply_card: f28b9c13e3d72070
+run: run-20261202-132207
+at: '2026-12-02T13:22:07'

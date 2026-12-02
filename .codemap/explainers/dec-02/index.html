@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 2. 生词本写一次：字段名自己挂解释，还能跳去定义</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景主骨架</span><i>→</i><span>1. 卡稿门禁</span><i>→</i><span class="on">★ 2. 生词跳转</span><i>→</i><span>3. 活体沙箱</span><i>→</i><span>4. 三栏不挤</span></ex-map>
+  <p class="ex-lead">25 个仓库黑话散落在扫描、卡稿和前端里。与其每张卡重复翻译，不如让词条从草稿一路长成浏览器里能点开的 GlossaryTerm。</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="25 条生词从草稿 YAML 落库，再随静态站点进入浏览器术语提示。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸/直觉做法：每张卡重复写字面翻译，或只存一张术语到中文的映射">读者只知道字段名翻成什么，仍不知道内存里装的是字典、接口还是函数。换一张卡又得抄一遍，定义一改还容易各处说法不一致。</ex-alt>
+    <ex-pick label="本仓破局巧思：词条只写一次，落库时按索引补定义 [有据：src/code_atlas/semantic/glossary.py、src/code_atlas/site.py、frontend/src/UnitFlow.tsx]"><code>shape</code>/<code>what</code>/<code>example</code> 负责说人话，<code>target</code> 负责从字段名跳回真代码，构建时再按当前索引规范化。<b>真实代价</b>：同名候选多时自动打分可能挑错，重要词条得显式写 <code>target</code>；程序也只强制 <code>what</code> 长度，<code>shape</code>/<code>example</code> 的质量靠作者守。[推演：从校验分支反推]</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1（链接可靠性）：仓库里有两个同名定义，自动挑 target 挑错了怎么办？</summary>
+    <p>在草稿里给这个词条显式写 <code>target: path#Symbol</code>。<a href="atlas://src/code_atlas/semantic/glossary.py#apply_glossary">apply_glossary</a> 会先 canonical 化并检查目标是否存在，不再走打分猜测。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2（交付链路）：词条已经写进 .codemap/glossary.yaml，为什么 build_data 还要再读一次？</summary>
+    <p>因为索引可能刚改过名。<a href="atlas://src/code_atlas/semantic/glossary.py#load_glossary">load_glossary</a> 借当前 idx 更新跳转地址，<a href="atlas://src/code_atlas/site.py#build_data">build_data</a> 才把 25 条结果放进 graph.glossary 给浏览器用。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>落库入口看 <a href="atlas://src/code_atlas/semantic/glossary.py#apply_glossary">apply_glossary</a>，自动选定义看 <a href="atlas://src/code_atlas/semantic/glossary.py#_auto_resolve_target">_auto_resolve_target</a>，前端提示看 <a href="atlas://frontend/src/UnitFlow.tsx#Row">Row</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 词条键必须是代码标识符，<code>what</code> 少于 8 字会被拒；② 同名符号多时别依赖自动打分，显式写 <code>target</code>；③ <code>shape</code>/<code>example</code> 不是程序强制项，但缺了就又变回黑话列表。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

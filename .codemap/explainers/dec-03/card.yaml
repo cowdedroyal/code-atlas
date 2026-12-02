@@ -1,0 +1,39 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-03
+kind: decision
+title: ★ 3. 活体场景 + 无脚本沙箱：讲解卡不当任意网页
+questions:
+- 同一份 repo-blueprint.yaml 里，左栏的框会增行、改值、贴状态角标；为什么到了浏览器里仍只能读数据，不能偷偷跑作者脚本？
+summary: compile_one_spec 数动态帧，bake_card 把场景烤成 JSON，pack_html 把 CSP 放在作者字节前，lint 与 Chrome 再守最后两道门。
+anchors:
+- src/code_atlas/semantic/card_compile.py#compile_one_spec
+- src/code_atlas/explainer_kit/media.py#normalize_scene
+- src/code_atlas/explainer_kit/media.py#bake_scene
+- src/code_atlas/explainer_kit/media.py#validate_scene
+- src/code_atlas/explainer_kit/media.py#bake_card
+- src/code_atlas/explainer_kit/pack.py#lint_card
+- src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene
+- src/code_atlas/explainer_kit/pack.py#pack_html
+- src/code_atlas/explainer_kit/pack.py#_Scan._start
+- src/code_atlas/semantic/explainers.py#validate_card
+- src/code_atlas/explainer_kit/pack.py#audit_card_browser
+tags:
+- scene
+- csp
+- sandbox
+language: zh
+anchor_hashes:
+  src/code_atlas/semantic/card_compile.py#compile_one_spec: 5741f5f00ea5d244
+  src/code_atlas/explainer_kit/media.py#normalize_scene: 545b77cbd5a6ee6b
+  src/code_atlas/explainer_kit/media.py#bake_scene: 84de23bc2f036e8d
+  src/code_atlas/explainer_kit/media.py#validate_scene: 51803e4c86ac80b5
+  src/code_atlas/explainer_kit/media.py#bake_card: 2a8e0d5a0b2fc32a
+  src/code_atlas/explainer_kit/pack.py#lint_card: 41dadc1480b95d8a
+  src/code_atlas/explainer_kit/pack.py#lint_scene_hygiene: 4e4dbf58ce62c722
+  src/code_atlas/explainer_kit/pack.py#pack_html: 77831ca14d8484a2
+  src/code_atlas/explainer_kit/pack.py#_Scan._start: 58b3da193319851c
+  src/code_atlas/semantic/explainers.py#validate_card: cf14be5d9bc9938a
+  src/code_atlas/explainer_kit/pack.py#audit_card_browser: 2bd07255ea4ab938
+run: run-20261202-132207
+at: '2026-12-02T13:22:07'

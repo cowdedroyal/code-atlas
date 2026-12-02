@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 4. 三栏并排时，中间地图和 B=f(A) 都别被挤没</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景主骨架</span><i>→</i><span>1. 卡稿门禁</span><i>→</i><span>2. 生词跳转</span><i>→</i><span>3. 活体沙箱</span><i>→</i><span class="on">★ 4. 三栏不挤</span></ex-map>
+  <p class="ex-lead">同一份自映射站点，在 1280 笔电、900 竖窗和 3440 带鱼屏上打开，为什么讲解卡和证据链都能留住，地图也没被挤成一条缝？</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="自映射静态站点从磁盘进入浏览器，三栏预算与右栏证据链一起把中央地图留住。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸做法：左右面板写死像素，右栏每个单位重画输入">窄窗口一开就互相撞，超宽屏又按百分比无限变胖，中间地图被吃光。右栏把同一个胖对象重复摊开，关键字段反而找不到。</ex-alt>
+    <ex-pick label="本仓破局巧思：比例自动拟合加中央通道预算 [有据：paneLayout.ts、UnitFlow.tsx、paneLayout.test.mjs]">autoDockRatio 与 autoRightRatio 按宽高比给初始比例，computePaneSizing 用 minCenter 和 budget/scale 一起收两边；UnitFlow 的 chained 省掉同名输入框，more 与 sub 按需展开。<b>真实代价</b>：阈值是经验常数，需要多组视口回归守着，chained 也只认唯一输入框加同名 var。[推演：从测试向量反推]</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1：900×1080 的竖窗口里，左右面板都很想变宽，地图靠什么保住通道？</summary>
+    <p><a href="atlas://frontend/src/paneLayout.ts#computePaneSizing">computePaneSizing</a> 先算 minCenter，再用 budget = w - minCenter - 24；两边超出预算就按同一个 scale 收缩，<a href="atlas://frontend/tests/paneLayout.test.mjs">paneLayout 回归测试</a> 会检查中央通道不小于 180。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2：相邻两个单位明明都读 spec，为什么右栏可以只画一次输入框？</summary>
+    <p><a href="atlas://frontend/src/UnitFlow.tsx#UnitFlow">UnitFlow</a> 的 chained 检查下一个单位只有一个输入框，而且它的 var 与上一个输出框同名。命中就直接接箭头，<a href="atlas://frontend/src/UnitFlow.tsx#Box">Box</a> 还把其余字段收进 more。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>站点数据看 <a href="atlas://src/code_atlas/site.py#build_data">build_data</a> 与 <a href="atlas://src/code_atlas/site.py#build_site">build_site</a>；三栏预算看 <a href="atlas://frontend/src/paneLayout.ts#computePaneSizing">computePaneSizing</a>；右栏流向看 <a href="atlas://frontend/src/UnitFlow.tsx#UnitFlow">UnitFlow</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 拖动比例要存 viewport 分数，别存像素；② hasLeft 与 hasRight 变了要重算预算；③ chained 只认唯一输入框加同名 var；④ unitsKey 变化必须重置 active 与 openSrc。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

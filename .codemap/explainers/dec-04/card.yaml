@@ -1,0 +1,41 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-04
+kind: decision
+title: ★ 4. 三栏并排时，中间地图和 B=f(A) 都别被挤没
+questions:
+- 同一份自映射站点，在 1280 笔电、900 竖窗和 3440 带鱼屏上打开，为什么讲解卡和证据链都能留住，地图也没被挤成一条缝？
+summary: 浏览器先读分块静态图，App 按视口算三栏预算，UnitFlow 再把最小单位接成不重复的 B = f(A) 链。
+anchors:
+- src/code_atlas/site.py#build_data
+- src/code_atlas/site.py#build_site
+- frontend/src/data.ts#loadGraph
+- frontend/src/data.ts#loadChunk
+- frontend/src/App.tsx#App
+- frontend/src/App.tsx#App.handleStepSync
+- frontend/src/paneLayout.ts#autoDockRatio
+- frontend/src/paneLayout.ts#computePaneSizing
+- frontend/src/UnitFlow.tsx#UnitFlow
+- frontend/src/UnitFlow.tsx#Box
+- frontend/src/UnitFlow.tsx#Row
+- frontend/src/UnitFlow.tsx#termFor
+tags:
+- frontend
+- layout
+- unit-flow
+language: zh
+anchor_hashes:
+  src/code_atlas/site.py#build_data: 22fc23e982509a38
+  src/code_atlas/site.py#build_site: 8cbf558366b8e9f5
+  frontend/src/data.ts#loadGraph: fe4ae8062333bcc6
+  frontend/src/data.ts#loadChunk: 35466e8f9a8156db
+  frontend/src/App.tsx#App: 6e74ad7fcf77ef54
+  frontend/src/App.tsx#App.handleStepSync: 0ad4407e7e8f08a5
+  frontend/src/paneLayout.ts#autoDockRatio: d015a7a1d0fcfba2
+  frontend/src/paneLayout.ts#computePaneSizing: 75950d6de855ffc7
+  frontend/src/UnitFlow.tsx#UnitFlow: deaf863ea397148a
+  frontend/src/UnitFlow.tsx#Box: e7386cfbdc7e38f5
+  frontend/src/UnitFlow.tsx#Row: fe77af7d198059d9
+  frontend/src/UnitFlow.tsx#termFor: 6eacfbc83e7fca11
+run: run-20261202-132208
+at: '2026-12-02T13:22:08'

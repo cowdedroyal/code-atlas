@@ -1,0 +1,28 @@
+# A guided tour through the code. Written via `codeatlas apply`.
+id: architecture-highlights
+mode: architecture
+title: code-atlas 主骨架与核心亮点带读
+summary: 先摸清全局主骨架，再逐个拆解核心技术亮点并对照真代码与生词卡认门。
+run: run-20261202-132208-2
+at: '2026-12-02T13:22:08'
+steps:
+- at: src/code_atlas/scan.py#scan
+  text: 从 scan 到 build_site，跟着同一次自映射看清结构索引、中文语义、B = f(A) 卡稿和离线站点怎样交接。
+  anchor: 9bc7e5bbfc175256
+  card: repo-blueprint
+- at: src/code_atlas/semantic/card_compile.py#compile_specs
+  text: compile_specs 把卡稿送过最小单位、真实 IO、AST 锚点、活体动画和沙箱校验，再统一落库与建漫游。
+  anchor: 4afe740d7435955f
+  card: dec-01
+- at: src/code_atlas/semantic/glossary.py#apply_glossary
+  text: 一份 glossary.yaml 被校验、自动链接定义、写进站点图，最后挂在 IO 框的字段名上。
+  anchor: adc6dacf2064a196
+  card: dec-02
+- at: src/code_atlas/semantic/card_compile.py#compile_one_spec
+  text: compile_one_spec 数动态帧，bake_card 把场景烤成 JSON，pack_html 把 CSP 放在作者字节前，lint 与 Chrome 再守最后两道门。
+  anchor: 5741f5f00ea5d244
+  card: dec-03
+- at: frontend/src/paneLayout.ts#computePaneSizing
+  text: 浏览器先读分块静态图，App 按视口算三栏预算，UnitFlow 再把最小单位接成不重复的 B = f(A) 链。
+  anchor: 75950d6de855ffc7
+  card: dec-04
