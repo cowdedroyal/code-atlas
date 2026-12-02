@@ -1,223 +1,198 @@
+<div align="center">
+
 # Code Atlas
 
-A zoomable map of a code repository. Open a large project and see, in this order:
+**A zoomable architecture map and interactive code explainer for any repository.**
 
-| Zoom | You see | Lines mean |
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://cowdedroyal.github.io/code-atlas/)
+[![CI](https://img.shields.io/github/actions/workflow/status/cowdedroyal/code-atlas/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/cowdedroyal/code-atlas/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-16a34a?style=for-the-badge)](LICENSE)
+
+**English** | [简体中文](README.zh-CN.md)
+
+[Explore Live Map](https://cowdedroyal.github.io/code-atlas/) · [Quick Start](#quick-start) · [Interactive Explainers](#interactive-explainer-cards) · [Agent Skill](#letting-an-agent-write-the-meaning-layer) · [atlas-explainer](https://github.com/cowdedroyal/atlas-explainer)
+
+</div>
+
+<p align="center">
+  <img src="docs/images/overview-map.png" alt="Code Atlas L0 semantic regions and cross-module relationships" width="100%" />
+</p>
+
+> Open a large codebase and understand it top-down: **Regions → Files → Symbols → Live Animated Walkthroughs** — stored right inside your repo's `.codemap/` and deployable as a zero-backend static site.
+
+---
+
+## Why Code Atlas?
+
+Code Atlas separates a repository map into **two layers with clear ownership**:
+
+```mermaid
+flowchart LR
+  Repo["Repository Source"] --> Scan["Tree-sitter / SCIP Scanner\n(deterministic, incremental)"]
+  Repo --> Agent["Coding Agent + Skill\n(Claude Code / Codex)"]
+  Scan --> Index[".codemap/cache/index.db\nFiles, symbols, imports, calls"]
+  Agent --> Sem[".codemap/ (committed)\nRegions, notes, relations,\nglossary, tours & explainers"]
+  Index --> Build["codeatlas build"]
+  Sem --> Build
+  Build --> Site["Static Site (GitHub Pages / local)\nZoomable Map + UnitFlow + Cinema"]
+```
+
+- **Structure (Deterministic)** — Files, nested symbols, imports, calls, inheritance, and module-scope execution are extracted incrementally with Tree-sitter (plus optional [SCIP](https://github.com/sourcegraph/scip) indexes). One `codeatlas scan` keeps it exact with zero LLM involvement.
+- **Meaning (Agent-Authored, Reviewable)** — Business regions, design rationale, semantic relations with code evidence, domain glossaries, guided tours, and animated explainer cards live as plain YAML/JSONL/HTML in `.codemap/`. When source code changes, affected anchors are automatically flagged stale.
+
+---
+
+## Visual Tour
+
+### 1. Four Zoom Levels on One Canvas
+
+| Zoom | What You See | What Lines Mean |
 |---|---|---|
-| **L0 Regions** | the logical areas of the system, coloured by role | how strongly regions depend on each other |
-| **L1 Files** | every file as a dot inside its region | imports and aggregated calls between files |
-| **L2 Symbols** | classes (with their methods), functions, constants, and module scope for top-level execution | calls, inheritance, instantiation, references |
-| **L3 Detail** | click anything: signature, doc, callers and callees, the code itself | |
+| **L0 Regions** | Logical areas of the system, colour-coded by architectural role | Aggregated structural weights & agent-written semantic relations |
+| **L1 Files** | Every file inside its region with hub-routed overview edges | Static imports and aggregated cross-file calls |
+| **L2 Symbols** | Classes, methods, functions, constants, and derived **module scope** cards | Calls, inheritance, instantiation, and references |
+| **L3 Detail** | Signature, Markdown notes, callers/callees, syntax-highlighted source, and explanations | Click any symbol or type to jump seamlessly |
 
-The map has two layers with different owners:
+### 2. Three-Column Reading Workbench: Live Scene + Map + `B = f(A)` Data Flow
 
-- **Structure** — files, symbols, imports, calls — is scanned deterministically with tree-sitter. One `codeatlas scan`
-  makes it complete and current; no LLM involved.
-- **Meaning** — which region a file belongs to, what a region is responsible for, the logical links between
-  regions, guided tours — is written by a coding agent (Claude Code, Codex, …) following the bundled skill, and stored
-  as reviewable text in your repository's `.codemap/`. Until an agent has run, regions are drafted from the
-  directory tree, so the map is never empty.
+Click any explainer card to open a synchronized three-pane workspace that automatically adapts its proportions to your viewport aspect ratio:
 
-## Quick start
+- **Left pane (Live `<ex-scene>`)** — Clickable state diagrams (`record`, `list`, `box`, `chip`) with diff animations, per-frame inline read-aloud (`🔊`, without forcing auto-advance), and tour breadcrumbs.
+- **Center pane (Semantic Map)** — Automatically focuses the active symbols and relations on the canvas.
+- **Right pane (`UnitFlow`)** — Minimal function-level `B = f(A)` cards with concrete input/output values (no `...` placeholders), expandable full-field drawers, clickable `: Type ↗` links, exact Tree-sitter line jumps, and a one-click return bookmark (`↩`).
+
+<p align="center">
+  <img src="docs/images/explainer-unitflow.png" alt="Code Atlas three-column workbench with live ex-scene animation and UnitFlow code cards" width="100%" />
+</p>
+
+### 3. Widescreen Cinema Mode
+
+Switch any explainer card into **Cinema Mode** for a full-bleed narrated walkthrough with frame controls, `⏮ Prev / Next ⏭` episode switching across the whole tour, and local/neural speech synthesis — completely offline inside a CSP-locked sandbox.
+
+<p align="center">
+  <img src="docs/images/cinema-mode.png" alt="Code Atlas widescreen Cinema playback mode with episode navigation" width="100%" />
+</p>
+
+---
+
+## Quick Start
 
 ```bash
-uvx repo-code-atlas serve -r path/to/your-repo     # scan + build + serve http://127.0.0.1:8765
+# Run directly with uvx (once published on PyPI as repo-code-atlas)
+uvx repo-code-atlas serve -r path/to/your-repo
 ```
 
-(Until the first PyPI release, run it from a clone: `uv sync && (cd frontend && npm install && npm run build)`,
-then `uv run codeatlas serve -r …`.)
-
-The PyPI distribution is **repo-code-atlas**; the command remains **codeatlas** and the Python module
-remains **code_atlas**. The shorter distribution name was rejected by PyPI's similar-name protection.
-
-The demo map in this repository's Pages site is Code Atlas mapped by itself: its `.codemap/` holds the regions,
-notes, relations and two tours an agent wrote with the bundled skill.
-
-Other commands (all print JSON):
+From a local clone (recommended for the latest features):
 
 ```bash
-codeatlas scan            # incremental: only changed files are re-parsed
-codeatlas scan --scip index.scip   # use a SCIP index (scip-python, scip-typescript, scip-java, …) for precise references
-codeatlas status          # size, language coverage, semantic coverage
-codeatlas show <id|name>  # a file or symbol with its neighbours (add --code for source)
-codeatlas build -o site   # static site for GitHub Pages or any static host (--no-source to omit code)
+git clone --recurse-submodules https://github.com/cowdedroyal/code-atlas.git
+cd code-atlas
+uv sync
+(cd frontend && npm ci && npm run build)
+
+uv run codeatlas serve -r path/to/your-repo   # scan + build + serve http://127.0.0.1:8765
 ```
 
-`build` refreshes the scan and writes a consistent snapshot of symbol ranges and source. `serve` scans
-and builds once, then serves the printed local URL until stopped; it does not open a browser. It watches
-semantic files by default and rebuilds after apply; refresh the page to see the result. Use `--no-watch`
-to disable watching. Source edits still require a scan/build. `serve --no-scan` uses the existing index deliberately;
-keep it current first. Source changes during a build are detected by hash checks.
+> **Package note:** The PyPI distribution name is **`repo-code-atlas`**; the CLI command is **`codeatlas`** and the Python package is **`code_atlas`**.
 
-Grammars are downloaded on first use by `tree-sitter-language-pack` and cached.
-
-## Exploring the map
-
-**Lock level** keeps the current L0, L1 or L2 content while zooming and panning; labels grow with zoom.
-The theme button switches light/dark mode and remembers the choice. L1 overview edges share region
-hubs to reduce clutter; selected dependency lines remain direct.
-Click L0/L1/L2 to choose and lock a level directly, or unlock to resume automatic level changes.
-At locked L0, click a region to keep its incoming and outgoing relationships visible; empty map space
-clears the focus. At unlocked L0, clicking a region zooms into it.
-
-Each level shows its own lines. **Imports** connect files at L1; **calls** describe invocations found in
-source, shown between files at L1 and between symbols at L2. Incoming and outgoing lists are the two
-directions of the same edge. They are static code relationships, not runtime execution traces.
-At L0, gray structural lines aggregate dependency weights; they currently have no text label.
-Darker semantic lines carry agent-written labels, which may be hidden to avoid overlapping text.
-Semantic lines appear on the map only when both endpoints match the current level; mixed-level
-relations remain available in the detail panel and tours. Symbol lines also depend on endpoint visibility.
-
-**Module scope** at L2 represents execution outside named declarations, including anonymous test
-callbacks. File-owned calls and references connect through this derived card. A file can have both a
-module-scope card and named functions/classes without duplicating their execution. Its code view folds
-declaration bodies and keeps signatures, decorators and original line numbers; expand a fold or choose
-**View complete file** for context. Pure imports and document links remain at L1. These generated cards
-are absent from the scanner's symbol index, so agent changesets and CLI queries should target their file
-or a real indexed symbol instead.
-
-Drag the detail panel's left edge to resize it. Ctrl + wheel and the − / + buttons change text size.
-Symbol source preserves exact inclusive ranges and line numbers; **Show more code** expands excerpts
-beyond the initial 400 lines. Syntax highlighting supports all 193 bundled highlight.js grammars,
-scanner language aliases and Vue/Svelte scripts. Other scanner languages use tree-sitter highlights
-queries or AST token categories. Browser parsing runs in cached, on-demand Web Workers; fallback token
-data is fetched only with details. Very large prefixes (over 100,000 characters), missing grammars or
-unavailable workers may leave code as plain text.
-
-Descriptions, notes, relation rationales and tour text render Markdown. Files and Markdown sections
-offer **Preview / Source** modes: headings, lists, tables, quotes, links and highlighted code blocks in
-preview; exact ranges and line numbers in source. Repository links in file/symbol text open mapped files.
-The renderer and parser load on demand, with cached background parsing and batched long-document
-display. Raw HTML is shown literally and images as links; math and Mermaid are not rendered.
-
-## Letting an agent write the meaning layer
+### Core CLI Commands (all emit JSON)
 
 ```bash
-codeatlas skill install                     # → ~/.claude/skills/codeatlas
-codeatlas skill install --target agents     # → <repo>/.agents/skills/codeatlas
+codeatlas scan                     # incremental Tree-sitter scan (only changed files re-parsed)
+codeatlas scan --scip index.scip   # overlay compiler-grade SCIP references
+codeatlas status                   # language coverage, symbol counts, semantic health & staleness
+codeatlas show <id|name> --code    # inspect a file/symbol with callers, callees & source
+codeatlas build -o _site           # build a static site for GitHub Pages (--no-source to omit code)
+```
+
+- `serve` scans and builds once, then watches `.codemap/` semantic files and rebuilds automatically on changes (disable with `--no-watch`).
+- Tree-sitter grammars are downloaded on first use by `tree-sitter-language-pack` and cached locally.
+
+---
+
+## Letting an Agent Write the Meaning Layer
+
+Install the bundled agent skill so Claude Code, Codex, or any Agent Skills-compatible assistant can map your repository:
+
+```bash
+codeatlas skill install                      # → ~/.claude/skills/codeatlas
+codeatlas skill install --target agents      # → <repo>/.agents/skills/codeatlas
 codeatlas skill install --target <directory> # → <directory>/codeatlas
 ```
 
-Then ask your agent to "map this repo". The skill drives these commands:
+Then ask your agent: **"map this repo"**. It drives these structured, revertible commands:
 
 ```bash
-codeatlas outline                  # the repo at a glance: directories, entry points, important files
-codeatlas context <dir|region:id>  # members, docstrings, main symbols, dependencies in and out
-codeatlas agenda                   # what the semantic layer needs next (regionize, assign, link, refresh, annotate)
-codeatlas validate -f cs.json      # dry-run a changeset; apply -f cs.json writes it into .codemap/
-codeatlas path <a> <b>             # the call chain between two symbols (used when writing tours)
-codeatlas log / revert <run>
+codeatlas outline                   # directories, entry points, key files & externals
+codeatlas context <dir|region:id>   # members, docstrings, symbols, inbound/outbound dependencies
+codeatlas agenda                    # prioritized semantic tasks (regionize, assign, link, refresh, annotate)
+codeatlas validate -f cs.json       # dry-run a changeset; `apply -f cs.json` commits to .codemap/
+codeatlas glossary apply -f gl.yaml # validate & write domain glossary for inline term popovers
+codeatlas path <a> <b>              # verify call chains between two symbols for guided tours
+codeatlas log / revert <run>        # inspect history or roll back any agent run
 ```
 
-Regions are named by the capability the system would lose without them and carry one of eight fixed roles
-(interface, orchestration, core, state, integration, presentation, foundation, tooling). Relations need
-evidence in the code; when that code changes, the relation (or note) is flagged stale and shows up in `agenda`.
+Regions are named by capability and tagged with one of eight architectural roles (`interface`, `orchestration`, `core`, `state`, `integration`, `presentation`, `foundation`, `tooling`). Every relation and tour step requires real code evidence; if underlying code changes, Code Atlas flags it stale in `agenda` until reviewed and confirmed (`confirm`).
 
-Write semantic changes through `validate`/`apply`; generated structure and module-scope cards are not
-agent-editable targets. Markdown is supported in descriptive text, with the existing character limits;
-keep names and canvas relation labels plain. The bundled [agent skill](src/code_atlas/skill/SKILL.md) includes
-[viewer guidance](src/code_atlas/skill/references/viewer.md) for these distinctions. Installed skills are
-copies: rerun `skill install` for the same target after upgrading to refresh them.
+---
 
-When content is still correct after code changes, use an explicit `confirm` operation to refresh its
-anchors without changing text. Ordinary identical upserts remain idempotent; confirm validates that
-evidence and tour paths still exist. See the skill changeset reference for examples.
-The “code changed since written” badge is this review feature, not a runtime failure. File anchors
-normalize line endings so Windows CRLF and Linux LF checkouts do not cause false review warnings;
-the build still checks the original byte hash when matching embedded source to the scanned index.
+## Interactive Explainer Cards
 
-**Tours** walk a reader through one flow — "what happens when a request comes in" — stop by stop, played on
-the map with the real call chain drawn between stops (← / → to step). Every stop must be reachable from an
-earlier one through the scanned calls, or through a recorded relation for links static analysis cannot see
-(HTTP, WebSocket, subprocesses, files on disk), so a tour can't describe a path that isn't in the code.
-
-## Explainer cards
-
-Readers get stuck in places an agent can't predict. A **card** keeps the answer: a small visual page (a real data sample
-walked through the stages that transform it, a before/after, a numbered flow) hung on the files, symbols or regions it
-explains, stored in `.codemap/explainers/<id>/` and committed with the rest of the map.
+Explainer cards answer deep *"how does this actually work?"* questions with real data samples, live SVG state diagrams, charts, and anchored `B = f(A)` code flows stored in `.codemap/explainers/<id>/`.
 
 ```bash
-codeatlas card search "parquet"             # is there already a card on this? update it instead of adding another
-codeatlas card bake DIR                     # render its animation frames and Vega-Lite charts into DIR/media/
-codeatlas card validate DIR                 # DIR holds card.yaml + index.html; lints the page, checks every anchor exists
-codeatlas card apply DIR                    # write it into .codemap/explainers/ (same id replaces; revertible)
-codeatlas card confirm ID                   # after reviewing a stale card against the current code
-codeatlas card delete ID
+codeatlas card compile specs/ -r . --apply --tour  # compile YAML specs with Tree-sitter line anchoring
+codeatlas card search "pipeline"                   # find existing cards before authoring a new one
+codeatlas card bake DIR                            # bake scenes, Vega-Lite charts, or sprite sheets
+codeatlas card validate DIR                        # lint HTML/CSP security & verify every anchor exists
+codeatlas card apply DIR                           # install into .codemap/explainers/ (revertible)
+codeatlas card confirm ID                          # refresh anchors after reviewing a stale card
 ```
 
-A card can also show a **scene** (a diagram the reader clicks through: labelled boxes, arrows, and the payload that
-changes at each step), a **chart** of real data (Vega-Lite, optionally interactive), and — for continuous motion only —
-a short **animation** (rendered with Motion Canvas or Manim). All of it is baked at authoring time — `card bake` needs
-the optional extra (`pip install 'repo-code-atlas[media]'`) for charts and animations, but not for scenes — and only
-the result travels: a few kilobytes of scene JSON and its YAML source, an SVG plus a compiled Vega spec, or a sprite
-sheet. `apply` copies those baked assets next to the card, and `build` inlines them, so the reader still gets one page
-with no network and no scripts of its own. Recipes and the size budget are in the
-[explainer skill](extensions/atlas-explainer/skill/explain/references/media.md).
+The card format, CSP security packer, component kit (`<ex-scene>`, `<ex-chart>`, `<ex-anim>`, `<ex-flow>`, `<ex-qa>`), and browser geometry auditor live in the companion repository **[atlas-explainer](https://github.com/cowdedroyal/atlas-explainer)** ([Live Map](https://cowdedroyal.github.io/atlas-explainer/)), mounted here at `extensions/atlas-explainer` and vendored into `src/code_atlas/explainer_kit/` via `uv run python scripts/sync_explainer_kit.py`.
 
-Select an anchored node and the detail panel lists its cards under **Explanations** (a file also lists the cards on its
-symbols, a symbol the cards on its class). A card opens in a reading layer: a sandboxed iframe with no network access whose
-colours follow the viewer's theme. Like notes, a card records a hash of each anchor; when the code changes it is marked
-stale, shows up in `agenda`, and `card confirm` refreshes it. Pages are written with the
-[atlas-explainer](https://github.com/cowdedroyal/atlas-explainer) component kit, which is plugged in as the git submodule
-`extensions/atlas-explainer` (`git clone --recurse-submodules`, or `git submodule update --init` in an existing clone).
-`build` inlines the kit and a Content-Security-Policy, and skips (and reports) any card that no longer passes lint. The
-vendored kit in `src/code_atlas/explainer_kit/` is refreshed from the submodule with
-`uv run python scripts/sync_explainer_kit.py`. Design: [docs/explainer-design.md](docs/explainer-design.md).
+---
 
-## Language support
+## Language Support
 
-| Tier | Languages | What you get |
+| Tier | Languages | Capabilities |
 |---|---|---|
-| 1 | Python, TypeScript, TSX, JavaScript, Vue/Svelte `<script>` | nested symbols, precise import bindings (relative, packages, `tsconfig` paths, re-exports, `__init__` re-exports, `sys.path` additions), `self`/`this`/`super` calls through base classes |
-| 1 | Go, Java, Rust, C, C++, C# | the same, through one spec-driven walker: `go.mod` packages, Java packages and `a.b.*`, C# namespaces, Rust `crate`/`super`/`mod` paths, C/C++ `#include` with calls redirected from header declarations to their definitions; receiver types inferred from declarations, `new`, `T::new()`, `NewT()` and fields, so `svc.place()` reaches `OrderService.place` |
-| 2 | every other grammar in tree-sitter-language-pack (Kotlin, Ruby, PHP, Swift, Scala, …) | symbols from the grammar's structure, calls from its `tags.scm`, imports by path matching, same-package resolution |
-| outline | Markdown, YAML, TOML, JSON, SQL, Dockerfile, Makefile | headings, top-level keys, tables, stages, targets; Markdown links become edges |
+| **Tier 1** | Python, TypeScript, TSX, JavaScript, Vue/Svelte `<script>` | Nested symbols, precise import bindings (relative, packages, `tsconfig` paths, re-exports, `__init__`, `sys.path`), `self`/`this`/`super` dispatch |
+| **Tier 1** | Go, Java, Rust, C, C++, C# | Spec-driven walker: `go.mod`, Java packages, C# namespaces, Rust `crate`/`super`/`mod`, C/C++ `#include` header→definition redirection, receiver type inference |
+| **Tier 2** | All other `tree-sitter-language-pack` grammars (Kotlin, Ruby, PHP, Swift, Scala, …) | Grammar structure symbols, `tags.scm` calls, path imports, same-package resolution |
+| **Outline** | Markdown, YAML, TOML, JSON, SQL, Dockerfile, Makefile | Headings, top-level keys, tables, stages, targets; Markdown links become edges |
 
-Vendored, generated, binary and data files are classified (linguist-style) and kept off the map.
-Every edge records how it was resolved and a confidence; names that match nothing are dropped rather than guessed.
-For compiler-grade precision, pass a [SCIP](https://github.com/sourcegraph/scip) index: it replaces the heuristic
-references of the files it covers.
+<details>
+<summary><strong>Exploring the Map, Large Repositories & Development Details</strong></summary>
 
-## Large repositories
+### Viewer Interactions
+- **Level locking**: Click `L0` / `L1` / `L2` to lock a zoom level while panning; click empty canvas to clear focus.
+- **Module scope**: L2 derives a card for top-level execution outside named declarations, folding declaration bodies while preserving original line numbers.
+- **Responsive panes & syntax highlighting**: Left/right panes auto-size to your browser aspect ratio (drag edges to resize; double-click divider to reset). Syntax highlighting runs in Web Workers across 193 bundled `highlight.js` grammars plus Tree-sitter fallbacks.
+- **Markdown preview**: Notes, rationales, tours, and `.md` files support rendered Preview/Source toggling with clickable repository links.
 
-Earlier measurements on a synthetic Python repository of 10,000 files and 170,000 symbols (Windows laptop):
+### Large Repository Baseline
+Earlier benchmarks on a synthetic Python repo (**10,000 files / 170,000 symbols**, Windows laptop):
+- Full parallel scan: `18 s` · Single-file incremental rescan: `9 s`
+- `codeatlas build`: `13 s` (`graph.json` 3.5 MB, lazy search index 15 MB, 220 spatial chunks of ~330 KB)
+- Region → symbol zoom: no main-thread task > 50 ms; ~4 chunks fetched per viewport
 
-| | |
-|---|---|
-| full scan | 18 s (parallel parsing) |
-| rescan after editing one file | 9 s (only that file is re-parsed; unchanged files are not opened) |
-| `codeatlas build` | 13 s → `graph.json` 3.5 MB, search index 15 MB (fetched on first search), 220 chunks of ~330 KB |
-| zooming from regions to symbols | no main-thread task over 50 ms; 4 chunks fetched for the screen |
-
-These measurements predate automatic scanning in `build`, module-scope cards and syntax token
-fallbacks. They describe the earlier baseline; current build timing and data sizes have not been rebenchmarked.
-
-## Development
-
-Builds cache layout in `.codemap/cache/layout.json`: unchanged siblings retain positions, and growing
-boxes move only when needed to avoid overlap. Use `build --repack` to compact and align the map again.
-Large draft directory leaves can be subdivided with weighted Leiden communities before agents name
-the capabilities. Validation evidence and remaining release requirements are in [docs/validation.md](docs/validation.md).
+### Development & Testing
 
 ```bash
 uv sync
 uv run pytest
-cd frontend
-npm install
-npm test
-npm run build   # regenerates the lazy language catalog and writes src/code_atlas/web/
-cd ..
-uv run codeatlas build -r .   # scans and copies current viewer + data into .codemap/cache/site/
+uv run python scripts/sync_explainer_kit.py --check
+cd frontend && npm ci && npm test && npm run build && cd ..
+uv run codeatlas build -r .
 ```
 
-Releasing: bump `version` in `pyproject.toml`, push a tag `vX.Y.Z`; `.github/workflows/release.yml` builds the
-viewer and the wheel and publishes with PyPI trusted publishing (configure the publisher on PyPI once).
-The pending publisher for `repo-code-atlas` is configured for `cowdedroyal/code-atlas`, workflow
-`release.yml`, environment `pypi`. It creates the PyPI project on first publication; no package has
-been published yet. The live map is at https://cowdedroyal.github.io/code-atlas/.
+Design notes: [docs/design.md](docs/design.md) · [docs/explainer-design.md](docs/explainer-design.md) · [docs/validation.md](docs/validation.md)
 
-Historical design notes: [docs/design.md](docs/design.md); current behavior is described above and in the bundled skill.
+</details>
+
+---
 
 ## License
 
