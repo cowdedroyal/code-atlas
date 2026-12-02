@@ -27,21 +27,9 @@
 
 Code Atlas separates a repository map into **two layers with clear ownership**:
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
-flowchart LR
-  Repo["Repository<br/>Source"]
-  Scan["Tree-sitter / SCIP<br/>Deterministic Scan"]
-  Agent["Coding Agent<br/>Claude Code / Codex"]
-  Index["index.db<br/>Symbols & Calls"]
-  Sem[".codemap/<br/>Regions & Explainers"]
-  Build["codeatlas build"]
-  Site["Static Site<br/>Map · UnitFlow · Cinema"]
-
-  Repo --> Scan --> Index --> Build
-  Repo --> Agent --> Sem --> Build
-  Build --> Site
-```
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="Code Atlas two-layer architecture: deterministic structure scan plus agent-authored meaning layer compiled into a static site" width="100%" />
+</p>
 
 - **Structure (Deterministic)** — Files, nested symbols, imports, calls, inheritance, and module-scope execution are extracted incrementally with Tree-sitter (plus optional [SCIP](https://github.com/sourcegraph/scip) indexes). One `codeatlas scan` keeps it exact with zero LLM involvement.
 - **Meaning (Agent-Authored, Reviewable)** — Business regions, design rationale, semantic relations with code evidence, domain glossaries, guided tours, and animated explainer cards live as plain YAML/JSONL/HTML in `.codemap/`. When source code changes, affected anchors are automatically flagged stale.

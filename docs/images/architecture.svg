@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 310" width="1120" height="310" role="img" aria-label="Code Atlas two-layer architecture: deterministic structure scan plus agent-authored meaning layer compiled into a static site">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <style>
+    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .title { font-size: 15px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12.5px; fill: #94a3b8; }
+    .tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; }
+    .card { fill: #131c31; stroke-width: 1.5; }
+  </style>
+
+  <!-- Canvas background -->
+  <rect x="0.75" y="0.75" width="1118.5" height="308.5" rx="14" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Node 1: Repository Source -->
+  <g transform="translate(26, 108)">
+    <rect width="160" height="94" rx="10" class="card" stroke="#475569"/>
+    <text x="80" y="34" text-anchor="middle" class="font tag" fill="#94a3b8">INPUT</text>
+    <text x="80" y="57" text-anchor="middle" class="font title">Repository</text>
+    <text x="80" y="76" text-anchor="middle" class="font sub">Source Code</text>
+  </g>
+
+  <!-- Branch arrows from Repo -->
+  <path d="M 186 145 C 210 145, 206 86, 232 86" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 186 165 C 210 165, 206 224, 232 224" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Top Track: Deterministic Structure -->
+  <g transform="translate(236, 36)">
+    <rect width="218" height="100" rx="10" class="card" stroke="#38bdf8"/>
+    <rect x="14" y="13" width="108" height="20" rx="10" fill="#0c4a6e"/>
+    <text x="68" y="27" text-anchor="middle" class="font tag" fill="#7dd3fc">DETERMINISTIC</text>
+    <text x="14" y="57" class="font title">Tree-sitter / SCIP</text>
+    <text x="14" y="78" class="font sub">Incremental AST &amp; calls</text>
+  </g>
+
+  <path d="M 454 86 L 494 86" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <g transform="translate(498, 36)">
+    <rect width="212" height="100" rx="10" class="card" stroke="#38bdf8"/>
+    <text x="14" y="31" class="mono tag" fill="#7dd3fc">.codemap/cache/index.db</text>
+    <text x="14" y="57" class="font title">Structure Layer</text>
+    <text x="14" y="78" class="font sub">Files, symbols, imports, edges</text>
+  </g>
+
+  <!-- Bottom Track: Agent Meaning -->
+  <g transform="translate(236, 174)">
+    <rect width="218" height="100" rx="10" class="card" stroke="#f59e0b"/>
+    <rect x="14" y="13" width="114" height="20" rx="10" fill="#451a03"/>
+    <text x="71" y="27" text-anchor="middle" class="font tag" fill="#fcd34d">AGENT + SKILL</text>
+    <text x="14" y="57" class="font title">Claude Code / Codex</text>
+    <text x="14" y="78" class="font sub">Validated JSON changesets</text>
+  </g>
+
+  <path d="M 454 224 L 494 224" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <g transform="translate(498, 174)">
+    <rect width="212" height="100" rx="10" class="card" stroke="#f59e0b"/>
+    <text x="14" y="31" class="mono tag" fill="#fcd34d">.codemap/ (git-tracked)</text>
+    <text x="14" y="57" class="font title">Meaning Layer</text>
+    <text x="14" y="78" class="font sub">Regions, glossary &amp; explainers</text>
+  </g>
+
+  <!-- Merge arrows into codeatlas build -->
+  <path d="M 710 86 C 738 86, 732 145, 756 145" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 710 224 C 738 224, 732 165, 756 165" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- Node: codeatlas build -->
+  <g transform="translate(760, 108)">
+    <rect width="144" height="94" rx="10" class="card" stroke="#818cf8"/>
+    <text x="72" y="34" text-anchor="middle" class="font tag" fill="#a5b4fc">COMPILER</text>
+    <text x="72" y="58" text-anchor="middle" class="mono title">codeatlas</text>
+    <text x="72" y="77" text-anchor="middle" class="mono sub">build</text>
+  </g>
+
+  <path d="M 904 155 L 938 155" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- Node: Static Site -->
+  <g transform="translate(942, 92)">
+    <rect width="152" height="126" rx="10" class="card" stroke="#34d399"/>
+    <rect x="14" y="14" width="124" height="20" rx="10" fill="#064e3b"/>
+    <text x="76" y="28" text-anchor="middle" class="font tag" fill="#6ee7b7">STATIC SITE</text>
+    <text x="76" y="59" text-anchor="middle" class="font title">GitHub Pages</text>
+    <text x="76" y="81" text-anchor="middle" class="font sub">Zoomable Map</text>
+    <text x="76" y="99" text-anchor="middle" class="font sub">UnitFlow &amp; Cinema</text>
+  </g>
+</svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 310" width="1120" height="310" role="img" aria-label="Code Atlas 两层架构：确定性结构扫描与 Agent 语义层汇总构建为纯静态站点">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <style>
+    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .title { font-size: 15px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12.5px; fill: #94a3b8; }
+    .tag { font-size: 11px; font-weight: 700; }
+    .card { fill: #131c31; stroke-width: 1.5; }
+  </style>
+
+  <rect x="0.75" y="0.75" width="1118.5" height="308.5" rx="14" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- 源码输入 -->
+  <g transform="translate(26, 108)">
+    <rect width="152" height="94" rx="10" class="card" stroke="#475569"/>
+    <text x="76" y="34" text-anchor="middle" class="font tag" fill="#94a3b8">输入仓库</text>
+    <text x="76" y="58" text-anchor="middle" class="font title">代码仓库源码</text>
+    <text x="76" y="78" text-anchor="middle" class="font sub">任意多语言项目</text>
+  </g>
+
+  <path d="M 178 145 C 204 145, 200 86, 228 86" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 178 165 C 204 165, 200 224, 228 224" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <!-- 上支路：确定性结构层 -->
+  <g transform="translate(232, 36)">
+    <rect width="220" height="100" rx="10" class="card" stroke="#38bdf8"/>
+    <rect x="14" y="13" width="96" height="20" rx="10" fill="#0c4a6e"/>
+    <text x="62" y="27" text-anchor="middle" class="font tag" fill="#7dd3fc">确定性扫描</text>
+    <text x="14" y="57" class="font title">Tree-sitter / SCIP</text>
+    <text x="14" y="79" class="font sub">增量语法解析，零幻觉</text>
+  </g>
+
+  <path d="M 452 86 L 492 86" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <g transform="translate(496, 36)">
+    <rect width="214" height="100" rx="10" class="card" stroke="#38bdf8"/>
+    <text x="14" y="31" class="mono tag" fill="#7dd3fc">.codemap/cache/index.db</text>
+    <text x="14" y="57" class="font title">结构索引层</text>
+    <text x="14" y="79" class="font sub">文件、符号、导入与调用图</text>
+  </g>
+
+  <!-- 下支路：Agent 语义层 -->
+  <g transform="translate(232, 174)">
+    <rect width="220" height="100" rx="10" class="card" stroke="#f59e0b"/>
+    <rect x="14" y="13" width="110" height="20" rx="10" fill="#451a03"/>
+    <text x="69" y="27" text-anchor="middle" class="font tag" fill="#fcd34d">Agent + Skill</text>
+    <text x="14" y="57" class="font title">Claude Code / Codex</text>
+    <text x="14" y="79" class="font sub">通过校验变更集写入语义</text>
+  </g>
+
+  <path d="M 452 224 L 492 224" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <g transform="translate(496, 174)">
+    <rect width="214" height="100" rx="10" class="card" stroke="#f59e0b"/>
+    <text x="14" y="31" class="mono tag" fill="#fcd34d">.codemap/（纳入 Git）</text>
+    <text x="14" y="57" class="font title">语义与讲解层</text>
+    <text x="14" y="79" class="font sub">中文分区、生词本与动画讲解卡</text>
+  </g>
+
+  <!-- 汇入构建 -->
+  <path d="M 710 86 C 738 86, 732 145, 756 145" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 710 224 C 738 224, 732 165, 756 165" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+  <g transform="translate(760, 108)">
+    <rect width="144" height="94" rx="10" class="card" stroke="#818cf8"/>
+    <text x="72" y="34" text-anchor="middle" class="font tag" fill="#a5b4fc">站点构建</text>
+    <text x="72" y="58" text-anchor="middle" class="mono title">codeatlas</text>
+    <text x="72" y="77" text-anchor="middle" class="mono sub">build</text>
+  </g>
+
+  <path d="M 904 155 L 938 155" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- 静态站点输出 -->
+  <g transform="translate(942, 92)">
+    <rect width="152" height="126" rx="10" class="card" stroke="#34d399"/>
+    <rect x="18" y="14" width="116" height="20" rx="10" fill="#064e3b"/>
+    <text x="76" y="28" text-anchor="middle" class="font tag" fill="#6ee7b7">纯静态站点</text>
+    <text x="76" y="59" text-anchor="middle" class="font title">GitHub Pages</text>
+    <text x="76" y="81" text-anchor="middle" class="font sub">缩放地图 · UnitFlow</text>
+    <text x="76" y="100" text-anchor="middle" class="font sub">宽屏自动放映</text>
+  </g>
+</svg>

@@ -27,21 +27,9 @@
 
 Code Atlas 将代码地图明确拆成**权责清晰的两层**：
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
-flowchart LR
-  Repo["仓库源码"]
-  Scan["Tree-sitter / SCIP<br/>确定性增量扫描"]
-  Agent["Coding Agent<br/>Claude Code / Codex"]
-  Index["index.db<br/>符号与调用图"]
-  Sem[".codemap/<br/>分区、注释与讲解卡"]
-  Build["codeatlas build"]
-  Site["纯静态站点<br/>地图 · 精读 · 放映"]
-
-  Repo --> Scan --> Index --> Build
-  Repo --> Agent --> Sem --> Build
-  Build --> Site
-```
+<p align="center">
+  <img src="docs/images/architecture-zh.svg" alt="Code Atlas 两层架构：确定性结构扫描与 Agent 语义层汇总构建为纯静态站点" width="100%" />
+</p>
 
 - **结构层（绝对确定）** — 使用 Tree-sitter（并支持叠加 [SCIP](https://github.com/sourcegraph/scip) 编译器级索引）增量提取文件、嵌套符号、导入绑定、调用链、继承关系与模块顶层执行。运行一次 `codeatlas scan` 即可保持准确，**零大模型幻觉**。
 - **语义层（Agent 共创、可评审）** — 业务分区、架构职责、带代码证据的跨区关系、去黑话术语生词本、架构漫游与交互式讲解卡，全部以可读 YAML/JSONL/HTML 存放在 `.codemap/` 中。一旦底层源码变动，受影响的锚点会自动标黄提示待复核。
