@@ -28,14 +28,19 @@
 Code Atlas separates a repository map into **two layers with clear ownership**:
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
 flowchart LR
-  Repo["Repository Source"] --> Scan["Tree-sitter / SCIP Scanner\n(deterministic, incremental)"]
-  Repo --> Agent["Coding Agent + Skill\n(Claude Code / Codex)"]
-  Scan --> Index[".codemap/cache/index.db\nFiles, symbols, imports, calls"]
-  Agent --> Sem[".codemap/ (committed)\nRegions, notes, relations,\nglossary, tours & explainers"]
-  Index --> Build["codeatlas build"]
-  Sem --> Build
-  Build --> Site["Static Site (GitHub Pages / local)\nZoomable Map + UnitFlow + Cinema"]
+  Repo["Repository<br/>Source"]
+  Scan["Tree-sitter / SCIP<br/>Deterministic Scan"]
+  Agent["Coding Agent<br/>Claude Code / Codex"]
+  Index["index.db<br/>Symbols & Calls"]
+  Sem[".codemap/<br/>Regions & Explainers"]
+  Build["codeatlas build"]
+  Site["Static Site<br/>Map · UnitFlow · Cinema"]
+
+  Repo --> Scan --> Index --> Build
+  Repo --> Agent --> Sem --> Build
+  Build --> Site
 ```
 
 - **Structure (Deterministic)** — Files, nested symbols, imports, calls, inheritance, and module-scope execution are extracted incrementally with Tree-sitter (plus optional [SCIP](https://github.com/sourcegraph/scip) indexes). One `codeatlas scan` keeps it exact with zero LLM involvement.

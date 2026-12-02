@@ -28,14 +28,19 @@
 Code Atlas 将代码地图明确拆成**权责清晰的两层**：
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
 flowchart LR
-  Repo["代码仓库源码"] --> Scan["Tree-sitter / SCIP 扫描器\n（确定性、增量解析）"]
-  Repo --> Agent["Coding Agent + Skill\n（Claude Code / Codex）"]
-  Scan --> Index[".codemap/cache/index.db\n文件、符号、导入、调用图"]
-  Agent --> Sem[".codemap/（纳入 Git 管理）\n中文分区、注释、语义关系、\n生词本、漫游路线与讲解卡"]
-  Index --> Build["codeatlas build"]
-  Sem --> Build
-  Build --> Site["纯静态站点（GitHub Pages / 本地）\n缩放地图 + UnitFlow + 自动放映"]
+  Repo["仓库源码"]
+  Scan["Tree-sitter / SCIP<br/>确定性增量扫描"]
+  Agent["Coding Agent<br/>Claude Code / Codex"]
+  Index["index.db<br/>符号与调用图"]
+  Sem[".codemap/<br/>分区、注释与讲解卡"]
+  Build["codeatlas build"]
+  Site["纯静态站点<br/>地图 · 精读 · 放映"]
+
+  Repo --> Scan --> Index --> Build
+  Repo --> Agent --> Sem --> Build
+  Build --> Site
 ```
 
 - **结构层（绝对确定）** — 使用 Tree-sitter（并支持叠加 [SCIP](https://github.com/sourcegraph/scip) 编译器级索引）增量提取文件、嵌套符号、导入绑定、调用链、继承关系与模块顶层执行。运行一次 `codeatlas scan` 即可保持准确，**零大模型幻觉**。
