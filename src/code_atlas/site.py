@@ -25,11 +25,12 @@ from .semantic import store
 from .explainer_kit.pack import inline_media, lint_card, load_media, media_refs, pack_html
 from .semantic.agenda import staleness
 from .semantic.explainers import card_status, cards_dir, load_cards
+from .semantic.glossary import load_glossary
 from .semantic.tours import tour_status
 from .semantic.regions import effective_regions
 from .semantic.store import REGION_PREFIX
 from .highlight import has_browser_grammar, source_tokens
-from .module_scope import declaration_folds, execution_symbols
+from .module_scope import declaration_folds, execution_symbols, symbol_ast_spans
 
 WEB_DIR = Path(__file__).parent / "web"
 SITE_MANIFEST = ".codeatlas-site.json"
@@ -181,6 +182,9 @@ def build_data(repo: Path, include_source: bool = True, stable_layout: bool = Fa
         "tours": _tours(sem, tour_status(idx, sem, shown), boxes, r_index, f_index, shown),
     }
     graph["explainers"] = listed
+    glossary = load_glossary(repo, idx)
+    if glossary:
+        graph["glossary"] = glossary
     # search index (name, kind, file index, id, box): its own file, fetched on first search
     search = [[s["name"], s["kind"], f_index[s["path"]], s["id"], *_round(boxes[s["id"]])] for s in syms]
     chunks = []
@@ -206,6 +210,9 @@ def build_data(repo: Path, include_source: bool = True, stable_layout: bool = Fa
         chunk = {"symbols": [{"id": s["id"], "file": f_index[s["path"]], "name": s["name"], "kind": s["kind"],
                               "parent": s["parent"] if s["parent"] != s["path"] else None, "box": _round(boxes[s["id"]]),
                               "sig": s["sig"], "doc": s["doc"], "start": s["start"], "end": s["end"],
+                              "header_end": s.get("header_end") if s.get("header_end") is not None else s["end"],
+                              **({"body_start": s["header_end"] + 1} if (s.get("header_end") is not None and s["header_end"] < s["end"]) else {}),
+                              **({"doc_span": [s["doc_start"], s["doc_end"]]} if (s.get("doc_start") is not None and s.get("doc_end") is not None) else {}),
                               "in": symbol_in.get(s["id"], 0), **note(s["id"])}
                              for s in by_chunk_syms.get(ci, [])],
                  "edges": by_chunk_edges.get(ci, [])}
@@ -218,6 +225,17 @@ def build_data(repo: Path, include_source: bool = True, stable_layout: bool = Fa
                     if hashlib.sha1(raw).hexdigest() != mapped[p]["hash"]:
                         raise ValueError(f"Source changed since scan: {p}. Run codeatlas scan and build again.")
                     code[p] = raw.decode("utf-8", "replace")
+                    file_lang = mapped[p].get("lang")
+                    if file_lang and original_by_file.get(p) and any(x.get("header_end") is None for x in original_by_file[p]):
+                        try:
+                            ast_meta = symbol_ast_spans(code[p], file_lang, original_by_file[p])
+                            if ast_meta:
+                                for csym in chunk["symbols"]:
+                                    m_ast = ast_meta.get(csym["id"])
+                                    if m_ast:
+                                        csym.update(m_ast)
+                        except Exception:
+                            pass
                     if p in module_scopes:
                         try:
                             folds = declaration_folds(code[p], mapped[p]["lang"], original_by_file[p])
@@ -310,7 +328,8 @@ def _tours(sem, status: dict, boxes: dict, r_index: dict, f_index: dict, cards: 
                           **({"card": s["card"]} if s.get("card") in cards else {}),
                           **({"state": st["steps"][i]} if i < len(st.get("steps", [])) and st["steps"][i] else {})})
         if len(steps) >= 2:
-            out.append({"id": tid, "title": t.get("title"), "summary": t.get("summary"), "steps": steps,
+            out.append({"id": tid, **({"mode": t["mode"]} if t.get("mode") else {}),
+                        "title": t.get("title"), "summary": t.get("summary"), "steps": steps,
                         **({"state": st["state"]} if st.get("state") else {})})
     return out
 
@@ -330,15 +349,31 @@ def _explainers(idx, repo: Path, cards: dict[str, dict], state: dict[str, dict])
             if errors:
                 skipped[cid] = errors[:5]
                 continue
+            canon = lambda a: a if a.startswith(REGION_PREFIX) else idx.canonical(a)
+            step_targets: list[str] = []
+            for mobj in manifests.values():
+                if mobj.get("kind") != "scene" or not isinstance(mobj.get("scene"), dict):
+                    continue
+                for st in (mobj["scene"].get("steps") or []):
+                    csp = st.get("code") if isinstance(st, dict) else None
+                    if isinstance(csp, dict):
+                        if isinstance(csp.get("target"), str) and csp["target"]:
+                            csp["target"] = canon(csp["target"])
+                            step_targets.append(csp["target"])
+                        for u in (csp.get("units") or []):
+                            if isinstance(u, dict) and isinstance(u.get("target"), str) and u["target"]:
+                                u["target"] = canon(u["target"])
+                                step_targets.append(u["target"])
             pages[cid] = pack_html(html, c, inline_media(d, manifests, media_refs(html)))
         except (ValueError, OSError) as e:
             skipped[cid] = [str(e)]
             continue
-        # canonical ids, so a card still lands on a symbol that moved (the viewer matches anchors literally)
-        canon = lambda a: a if a.startswith(REGION_PREFIX) else idx.canonical(a)
         anchors = [canon(a) for a in c["anchors"]]
         listed.append({"id": cid, "title": c["title"], "summary": c["summary"], "questions": c["questions"],
                        "anchors": anchors, "tags": c.get("tags", []), "language": c.get("language"),
+                       **({"step_targets": list(dict.fromkeys(step_targets))} if step_targets else {}),
+                       **({"kind": c["kind"]} if c.get("kind") else {}),
+                       **({"context": c["context"]} if c.get("context") else {}),
                        "at": c.get("at"), **({"state": state[cid]["state"],
                                               "stale_nodes": [canon(n) for n in state[cid]["nodes"]]}
                                              if cid in state else {})})

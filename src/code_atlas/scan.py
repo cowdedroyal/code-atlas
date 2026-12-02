@@ -31,6 +31,8 @@ class ScanReport:
     parsed: int = 0
     reused: int = 0
     failed: list[str] = field(default_factory=list)
+    syntax_errors: list[dict] = field(default_factory=list)
+    span_violations: list[str] = field(default_factory=list)
     symbols: int = 0
     edges: int = 0
     renamed: int = 0
@@ -122,6 +124,24 @@ def scan(repo: Path, full: bool = False, workers: int | None = None, scip: list 
 
     res = Resolver(repo, by_path, facts).run()
     rep.stats = dict(res.stats)
+    for path in sorted(facts):
+        fx = facts[path]
+        serrs = fx.get("syntax_errors") or []
+        if serrs:
+            first = serrs[0]
+            rep.syntax_errors.append({
+                "path": path,
+                "line": first["line"],
+                "col": first["col"],
+                "count": len(serrs),
+                "message": f"{path}:{first['line']}:{first['col']}: syntax {first['kind']} ({first['token']})",
+            })
+        for sv in fx.get("span_violations") or []:
+            rep.span_violations.append(f"{path}: {sv}")
+    if rep.syntax_errors:
+        rep.stats["syntax_errors"] = len(rep.syntax_errors)
+    if rep.span_violations:
+        rep.stats["span_violations"] = len(rep.span_violations)
     if missing:
         rep.stats["grammars_unavailable"] = missing
     scip_paths = [str(Path(p).resolve()) for p in scip] if scip else json.loads(meta_get(db, "scip", "[]") or "[]")
@@ -146,7 +166,7 @@ def scan(repo: Path, full: bool = False, workers: int | None = None, scip: list 
         else:
             db.execute("delete from symbols where path in (select path from touched)")
             db.execute("drop table touched")
-        db.executemany("insert into symbols values (?,?,?,?,?,?,?,?,?,?,?,?)", new_syms)
+        db.executemany("insert into symbols values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", new_syms)
         db.execute("delete from files")
         db.executemany("insert into files (path, kind, lang, tier, size, lines, hash, entry, doc, mtime, anchor_hash) values (?,?,?,?,?,?,?,?,?,?,?)",
                        [(e.path, e.kind, e.lang, e.tier, e.size, lines.get(e.path), hashes.get(e.path),
@@ -176,8 +196,13 @@ def scan(repo: Path, full: bool = False, workers: int | None = None, scip: list 
 
 
 def _symbol_row(path: str, s: dict) -> tuple:
-    return (f"{path}#{s['q']}", path, s["q"], s["n"], s["k"], s["s"], s["e"], s["sig"],
-            f"{path}#{s['p']}" if s["p"] else path, s["h"], s["doc"], int(bool(s["x"])))
+    ds = s.get("ds")
+    he = s.get("he") if s.get("he") is not None else s["e"]
+    return (
+        f"{path}#{s['q']}", path, s["q"], s["n"], s["k"], s["s"], s["e"], s["sig"],
+        f"{path}#{s['p']}" if s["p"] else path, s["h"], s["doc"], int(bool(s["x"])),
+        he, ds[0] if ds else None, ds[1] if ds else None,
+    )
 
 
 def _symbol_rows(paths, facts: dict[str, dict]) -> list[tuple]:

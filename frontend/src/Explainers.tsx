@@ -1,14 +1,49 @@
-import { useEffect, useRef, useState } from "react";
-import type { Explainer, Graph, Selection } from "./types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CardKind, CodeSpotlight, Explainer, Graph, Selection, Tour } from "./types";
 import { loadCard } from "./data";
-import { parseCardMessage, selectionForId } from "./explainerLinks";
-import { t } from "./i18n";
+import { parseCardMessage, selectionForId, sortedExplainers } from "./explainerLinks";
+import { t, type Key } from "./i18n";
+
+const KIND_KEY: Record<CardKind, Key> = { blueprint: "blueprint", decision: "decision", drilldown: "drilldown" };
 
 /** Short chip text: a region's name, or the file name (with `#symbol`) rather than the whole path. */
 function anchorLabel(graph: Graph, anchor: string): string {
   if (anchor.startsWith("region:")) return graph.regions.find((r) => r.id === anchor)?.name ?? anchor;
-  const [path, symbol] = anchor.split("#");
+  const hi = anchor.indexOf("#");
+  const path = hi < 0 ? anchor : anchor.slice(0, hi);
+  const symbol = hi < 0 ? "" : anchor.slice(hi + 1);
   return path.split("/").pop() + (symbol ? "#" + symbol : "");
+}
+
+export function BriefsMenu({ graph, open }: { graph: Graph; open: (card: Explainer) => void }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const off = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setShow(false); };
+    document.addEventListener("mousedown", off);
+    return () => document.removeEventListener("mousedown", off);
+  }, []);
+  const sorted = useMemo(() => sortedExplainers(graph.explainers), [graph.explainers]);
+  if (!sorted.length) return null;
+  return (
+    <div className="briefs-menu" ref={ref}>
+      <button className="fit" onClick={() => setShow(!show)}>{t("briefs")} {sorted.length}</button>
+      {show && (
+        <ul className="results">
+          {sorted.map((c) => (
+            <li key={c.id} onMouseDown={() => { setShow(false); open(c); }}>
+              <span>
+                {c.kind && <span className={`kind-pill ${c.kind}`}>{t(KIND_KEY[c.kind])}</span>}
+                {c.title}
+                {c.state && <span className="badge warn">{t(c.state === "orphan" ? "orphan" : "stale")}</span>}
+              </span>
+              <span className="muted">{c.context?.problem || c.summary}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function ExplainerList({ cards, open }: { cards: Explainer[]; open: (card: Explainer) => void }) {
@@ -19,9 +54,12 @@ export function ExplainerList({ cards, open }: { cards: Explainer[]; open: (card
       <ul className="list cards">
         {cards.map((c) => (
           <li key={c.id} onClick={() => open(c)} title={c.questions.join("\n")}>
-            <div><strong>{c.title}</strong>
-              {c.state && <span className="badge warn">{t(c.state === "orphan" ? "orphan" : "stale")}</span>}</div>
-            <div className="muted small">{c.summary}</div>
+            <div>
+              {c.kind && <span className={`kind-pill ${c.kind}`}>{t(KIND_KEY[c.kind])}</span>}
+              <strong>{c.title}</strong>
+              {c.state && <span className="badge warn">{t(c.state === "orphan" ? "orphan" : "stale")}</span>}
+            </div>
+            <div className="muted small">{c.context?.problem || c.summary}</div>
           </li>
         ))}
       </ul>
@@ -29,37 +67,49 @@ export function ExplainerList({ cards, open }: { cards: Explainer[]; open: (card
   );
 }
 
+export interface StepSyncEvent {
+  step: number;
+  total: number;
+  title: string;
+  code: CodeSpotlight | null;
+}
+
 interface ReaderProps {
   card: Explainer;
   graph: Graph;
   dark: boolean;
+  docked: boolean;
+  setDocked: (v: boolean) => void;
+  dockWidth: number;
+  maxDockWidth?: number;
+  setDockWidth: (w: number) => void;
+  resetDockWidth?: () => void;
   close: () => void;
   navigate: (s: Selection) => void;
+  onStep?: (ev: StepSyncEvent) => void;
+  activeTour?: { tour: Tour; step: number } | null;
+  jumpTourCard?: (stepIndex: number, cardId: string) => void;
+  openCard?: (cardId: string) => void;
 }
 
-/** The reader's window in viewport pixels. `null` in state means the CSS default (centred, nearly full height). */
 interface Box { x: number; y: number; w: number; h: number }
 const MIN_W = 360, MIN_H = 240;
 const HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"] as const;
 type Handle = (typeof HANDLES)[number];
 
-/** The card's natural width (46rem column + 3rem padding): below this it stays at scale 1 and wraps. */
-const BASE_W = 784, MIN_SCALE = 1, MAX_SCALE = 3;  // 3 is the kit's own ceiling for --ex-scale
+const BASE_W = 784, MIN_SCALE = 1, MAX_SCALE = 3;
 
-/** Keep the card's line length while its type follows the window: wider reader, larger text. */
 function scaleFor(width: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round((width / BASE_W) * 100) / 100));
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Keeps a box inside the viewport and above the minimum size (or the viewport, if that is smaller). */
 function fit(b: Box): Box {
   const w = Math.min(window.innerWidth, Math.max(MIN_W, b.w)), h = Math.min(window.innerHeight, Math.max(MIN_H, b.h));
   return { w, h, x: clamp(b.x, 0, window.innerWidth - w), y: clamp(b.y, 0, window.innerHeight - h) };
 }
 
-/** The box that results from dragging `handle` by (dx, dy): the opposite edge stays where it was. */
 function resized(start: Box, handle: Handle, dx: number, dy: number): Box {
   let { x, y, w, h } = start;
   const right = start.x + start.w, bottom = start.y + start.h;
@@ -70,11 +120,10 @@ function resized(start: Box, handle: Handle, dx: number, dy: number): Box {
   return { x, y, w, h };
 }
 
-/**
- * Shows one card in a sandboxed iframe: scripts run, but the page has no same-origin access, no network (its own CSP)
- * and talks to the viewer only through the messages in explainerLinks.ts.
- */
-export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderProps) {
+export function ExplainerReader({
+  card, graph, dark, docked, setDocked, dockWidth, maxDockWidth, setDockWidth, resetDockWidth, close, navigate, onStep,
+  activeTour, jumpTourCard, openCard,
+}: ReaderProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [html, setHtml] = useState<string | null | undefined>(undefined);
   const [height, setHeight] = useState(240);
@@ -85,17 +134,33 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
   const [cinema, setCinema] = useState(false);
+  const cinemaRef = useRef(cinema);
+  cinemaRef.current = cinema;
   const drag = useRef<{ handle: Handle; x: number; y: number; start: Box } | null>(null);
+  const dockDrag = useRef<{ x: number; width: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
+  const openCardRef = useRef(openCard);
+  openCardRef.current = openCard;
+  const dockedRef = useRef(docked);
+  dockedRef.current = docked;
   const language = card.language ?? graph.meta.language;
+  const orderedCards = useMemo(() => sortedExplainers(graph.explainers), [graph.explainers]);
+  const curIdx = orderedCards.findIndex((c) => c.id === card.id);
+  const navPayloadRef = useRef<{ index: number; total: number; prev: { id: string; title: string } | null; next: { id: string; title: string } | null } | null>(null);
+  navPayloadRef.current = openCard && orderedCards.length > 1 && curIdx >= 0 ? {
+    index: curIdx,
+    total: orderedCards.length,
+    prev: curIdx > 0 ? { id: orderedCards[curIdx - 1].id, title: orderedCards[curIdx - 1].title } : null,
+    next: curIdx < orderedCards.length - 1 ? { id: orderedCards[curIdx + 1].id, title: orderedCards[curIdx + 1].title } : null,
+  } : null;
 
-  // The card kit takes a scale (<html> rem size); track the reader width so resizing enlarges its text too.
   useEffect(() => {
     const el = body.current;
     if (!el) return;
     const apply = () => setScale(scaleFor(el.clientWidth));
     apply();
-    // The first layout can happen before the reader has its final width; measure again once the card is in.
     const raf = requestAnimationFrame(apply);
     if (typeof ResizeObserver !== "function") {
       window.addEventListener("resize", apply);
@@ -104,24 +169,27 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
     const ro = new ResizeObserver(apply);
     ro.observe(el);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
-  }, []);
+  }, [docked, dockWidth]);
 
-  // A window resize must not leave a dragged box hanging outside the viewport.
   useEffect(() => {
     const on = () => setBox((b) => (b ? fit(b) : b));
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
 
-  // Pointer capture is not delivered across the sandboxed frame's process, so the drag also listens on the window;
-  // `.dragging` disables the frame's pointer-events so moves over the card reach the page at all.
   useEffect(() => {
     if (!dragging) return;
     const move = (e: PointerEvent) => {
+      if (dockDrag.current) {
+        const hi = maxDockWidth ?? Math.round(window.innerWidth * 0.56);
+        const nextW = clamp(dockDrag.current.width + (e.clientX - dockDrag.current.x), 300, Math.max(300, hi));
+        setDockWidth(nextW);
+        return;
+      }
       const d = drag.current;
       if (d) setBox(resized(d.start, d.handle, e.clientX - d.x, e.clientY - d.y));
     };
-    const end = () => { drag.current = null; setDragging(false); };
+    const end = () => { drag.current = null; dockDrag.current = null; setDragging(false); };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
@@ -132,7 +200,7 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
       window.removeEventListener("pointercancel", end);
       window.removeEventListener("blur", end);
     };
-  }, [dragging]);
+  }, [dragging, setDockWidth, maxDockWidth]);
 
   useEffect(() => {
     let live = true;
@@ -142,30 +210,39 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
   }, [card.id]);
 
   const sendTheme = () =>
-    frame.current?.contentWindow?.postMessage({ type: "atlas:theme", theme: dark ? "dark" : "light", lang: language, scale: scaleRef.current }, "*");
-  useEffect(() => { sendTheme(); }, [dark, language, scale, html]);
+    frame.current?.contentWindow?.postMessage({ type: "atlas:theme", theme: dark ? "dark" : "light", lang: language, scale: cinemaRef.current ? 1 : scaleRef.current }, "*");
+  const sendNav = () => {
+    const nav = navPayloadRef.current;
+    if (nav) frame.current?.contentWindow?.postMessage({ type: "atlas:nav", ...nav }, "*");
+  };
+  useEffect(() => { sendTheme(); }, [dark, language, scale, cinema, html]);
+  useEffect(() => { sendNav(); }, [curIdx, orderedCards, html]);
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      // Escape pressed while focus is inside the card, posted by the kit outside cinema mode.
       if (e.data && typeof e.data === "object" && (e.data as Record<string, unknown>).type === "atlas:close") { close(); return; }
       const msg = parseCardMessage(e.data);
       if (!msg) return;
-      if (msg.type === "atlas:ready") sendTheme();
+      if (msg.type === "atlas:ready") { sendTheme(); sendNav(); }
       else if (msg.type === "atlas:height") { if (!cinema) setHeight(msg.height); }
       else if (msg.type === "atlas:cinema") setCinema(msg.action === "enter");
+      else if (msg.type === "atlas:nav-card") { openCardRef.current?.(msg.id); }
       else if (msg.type === "atlas:playback") { /* the card has its own 放映 button */ }
-      else {
+      else if (msg.type === "atlas:step") {
+        onStepRef.current?.({ step: msg.step, total: msg.total, title: msg.title, code: msg.code });
+      } else {
         const s = selectionForId(graph, msg.target);
-        if (s) { navigate(s); close(); }
+        if (s) {
+          navigate(s);
+          if (!dockedRef.current) close();
+        }
       }
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, [graph, navigate, close, dark, language, cinema]);
 
-  // The parent follows the card's screening mode: full viewport, no reader chrome, no scrolling.
   useEffect(() => {
     frame.current?.contentWindow?.postMessage({ type: "atlas:cinema", on: cinema }, "*");
   }, [cinema, html]);
@@ -173,7 +250,6 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // Capture phase: the tour bar also listens on window. A card opened from a tour closes first, not the tour.
       e.stopImmediatePropagation();
       if (cinema) {
         frame.current?.contentWindow?.postMessage({ type: "atlas:cinema", on: false }, "*");
@@ -184,13 +260,27 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
     return () => window.removeEventListener("keydown", on, true);
   }, [close, cinema]);
 
+  const isDocked = docked && !cinema;
+
   return (
-    <div className={`reader-backdrop${cinema ? " cinema" : ""}`}
-         onMouseDown={(e) => { if (e.target === e.currentTarget && !cinema) close(); }}>
-      <div className={`reader${box && !cinema ? " sized" : ""}${cinema ? " cinema" : ""}${dragging ? " dragging" : ""}`} ref={dialog} role="dialog"
-           aria-modal="true" aria-label={card.title}
-           style={cinema ? undefined : box ? { left: box.x, top: box.y, width: box.w, height: box.h } : undefined}>
-        {!cinema && HANDLES.map((handle) => (
+    <div className={`reader-backdrop${cinema ? " cinema" : isDocked ? " docked" : ""}`}
+         style={isDocked ? { width: dockWidth } : undefined}
+         onMouseDown={(e) => { if (e.target === e.currentTarget && !cinema && !isDocked) close(); }}>
+      <div className={`reader${box && !cinema && !isDocked ? " sized" : ""}${cinema ? " cinema" : isDocked ? " docked" : ""}${dragging ? " dragging" : ""}`}
+           ref={dialog} role={isDocked ? "region" : "dialog"}
+           aria-modal={isDocked ? undefined : "true"} aria-label={card.title}
+           style={cinema || isDocked ? undefined : box ? { left: box.x, top: box.y, width: box.w, height: box.h } : undefined}>
+        {isDocked && (
+          <div className="dock-resize" role="separator" aria-orientation="vertical" title={t("resizeCard")}
+               onPointerDown={(e) => {
+                 if (e.button !== 0) return;
+                 e.preventDefault();
+                 dockDrag.current = { x: e.clientX, width: dockWidth };
+                 setDragging(true);
+               }}
+               onDoubleClick={() => resetDockWidth?.()} />
+        )}
+        {!cinema && !isDocked && HANDLES.map((handle) => (
           <div key={handle} className={`reader-grip ${handle}`} title={t("resizeCard")}
                onPointerDown={(e) => {
                  if (e.button !== 0 || !dialog.current) return;
@@ -210,16 +300,75 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
         ))}
         <header className="reader-head">
           <div>
-            <div className="eyebrow">{t("explanations")}
-              {card.state && <span className="badge warn">{t(card.state === "orphan" ? "orphan" : "stale")}</span>}</div>
+            <div className="eyebrow">
+              {card.kind ? <span className={`kind-pill ${card.kind}`}>{t(KIND_KEY[card.kind])}</span> : t("explanations")}
+              {card.context?.role && <span className="gps-role">{card.context.role}</span>}
+              {card.state && <span className="badge warn">{t(card.state === "orphan" ? "orphan" : "stale")}</span>}
+              <div className="reader-actions">
+                {curIdx > 0 && openCard && (
+                  <button type="button" className="chip nav-chip" onClick={() => openCard(orderedCards[curIdx - 1].id)}>{t("prevCard")}</button>
+                )}
+                {curIdx >= 0 && curIdx < orderedCards.length - 1 && openCard && (
+                  <button type="button" className="chip nav-chip" onClick={() => openCard(orderedCards[curIdx + 1].id)}>{t("nextCard")}</button>
+                )}
+                <button type="button" className="chip mode-chip" onClick={() => setDocked(!docked)}>
+                  {t(docked ? "floatReader" : "dockReader")}
+                </button>
+              </div>
+            </div>
             <h2>{card.title}</h2>
-            <p className="muted">{card.summary}</p>
+            {(() => {
+              const gpsTour = activeTour?.tour ?? graph.tours.find((tr) => tr.steps.some((st) => st.card === card.id));
+              if (gpsTour) {
+                return (
+                  <div className="gps-bar">
+                    <div className="gps-steps">
+                      <span className="gps-tour-name">{gpsTour.title}</span>
+                      {gpsTour.steps.map((st, idx) => {
+                        const isCur = st.card === card.id || (activeTour?.tour.id === gpsTour.id && idx === activeTour.step);
+                        const label = `${idx}. ${anchorLabel(graph, st.at)}`;
+                        return (
+                          <button key={`${st.at}-${idx}`} type="button"
+                                  className={`gps-step${isCur ? " on" : ""}`}
+                                  disabled={!st.card || (!jumpTourCard && !openCard)}
+                                  onClick={() => {
+                                    if (!st.card) return;
+                                    if (activeTour?.tour.id === gpsTour.id && jumpTourCard) jumpTourCard(idx, st.card);
+                                    else openCard?.(st.card);
+                                  }}
+                                  title={st.text}>
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+              if (orderedCards.length > 1) {
+                return (
+                  <div className="gps-bar">
+                    <div className="gps-steps">
+                      {orderedCards.map((c, idx) => (
+                        <button key={c.id} type="button"
+                                className={`gps-step${c.id === card.id ? " on" : ""}`}
+                                onClick={() => openCard?.(c.id)}
+                                title={c.title}>
+                          {c.kind === "blueprint" ? "0. 主骨架" : `★ ${idx}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return <p className="muted">{card.summary}</p>;
+            })()}
             <div className="reader-anchors">
               <span className="muted">{t("explains")}</span>
               {card.anchors.map((a) => {
                 const s = selectionForId(graph, a);
                 return <button key={a} className={`chip${card.stale_nodes?.includes(a) ? " warn" : ""}`} disabled={!s}
-                               onClick={() => { if (s) { navigate(s); close(); } }} title={a}>{anchorLabel(graph, a)}</button>;
+                               onClick={() => { if (s) { navigate(s); if (!isDocked) close(); } }} title={a}>{anchorLabel(graph, a)}</button>;
               })}
             </div>
           </div>
@@ -232,6 +381,7 @@ export function ExplainerReader({ card, graph, dark, close, navigate }: ReaderPr
                       style={{ height: cinema ? "100%" : height }}
                       onLoad={() => {
                         sendTheme();
+                        sendNav();
                         frame.current?.contentWindow?.postMessage({ type: "atlas:cinema", on: cinema }, "*");
                       }} />}
         </div>

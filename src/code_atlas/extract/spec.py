@@ -15,22 +15,35 @@ from __future__ import annotations
 
 import re
 
-from . import body_hash, empty_facts, one_line
+from . import ast_header_and_doc, body_hash, collect_syntax_errors, empty_facts, finalize_symbols, node_span, one_line
 from .ts import parser_for, text_of
 
 _COMMENT = r"//[^\n]*|/\*.*?\*/"
 _GENERIC = re.compile(r"<[^<>]*>")
+_BRACKET_GENERIC = re.compile(r"\[[^\[\]]+\]")
 _DOTTED = re.compile(r"^[A-Za-z_][\w.]*$")
 HEADER_EXT = (".h", ".hh", ".hpp", ".hxx", ".h++", ".inl")
 
 
+def _strip_angle_generics(s: str) -> str:
+    for _ in range(4):
+        nxt = _GENERIC.sub("", s)
+        if nxt == s:
+            break
+        s = nxt
+    return s
+
+
 def clean_type(t: str | None) -> str | None:
-    """`const std::vector<Order>&` → `vector`, `*orders.Service` → `orders.Service`, `Box<dyn T>` → `Box`."""
+    """`const std::vector<Order>&` → `vector`, `*orders.Service[T]` → `orders.Service`, `Box<dyn T>` → `Box`."""
     if not t:
         return None
-    t = t.strip()
-    for _ in range(3):
-        t = _GENERIC.sub("", t)
+    t = _strip_angle_generics(t.strip())
+    for _ in range(4):
+        nxt = _BRACKET_GENERIC.sub("", t)
+        if nxt == t:
+            break
+        t = nxt
     t = re.sub(r"\b(const|volatile|mut|dyn|impl|struct|class|enum|ref|out|in|readonly|unsigned|signed)\b", "", t)
     t = t.replace("::", ".").replace("[]", "").replace("?", "")
     t = re.sub(r"[*&\s]", "", t)
@@ -52,6 +65,7 @@ class Walker:
 
     def __init__(self, src: bytes):
         self.src = src
+        self.lines = src.decode("utf-8", "replace").splitlines()
         self.facts = empty_facts()
         self.quals: set[str] = set()
         self.fields: dict[str, dict[str, str]] = {}   # class name → field → type
@@ -100,7 +114,7 @@ class Walker:
     def run(self, root):
         self.collect_fields(root)
         self.walk(root, "", None)
-        return self.facts
+        return finalize_symbols(self.facts, lang=self.lang)
 
     def collect_fields(self, root):
         """Pre-pass: field types of every class in the file, so methods anywhere can use them."""
@@ -141,6 +155,22 @@ class Walker:
             else:
                 self.refs(ch, owner, cls)
 
+    def _start_with_attrs(self, node):
+        cur = node
+        while cur.parent is not None and cur.parent.type == "template_declaration":
+            cur = cur.parent
+        first_attr = None
+        anchor = cur
+        prev = cur.prev_named_sibling
+        attr_types = {"attribute_item", "outer_attribute_item", "attribute_list", "decorator", "annotation"}
+        comment_types = {"comment", "line_comment", "block_comment"}
+        while prev is not None and prev.type in (attr_types | comment_types) and prev.end_point[0] >= anchor.start_point[0] - 1:
+            if prev.type in attr_types:
+                first_attr = prev
+            anchor = prev
+            prev = prev.prev_named_sibling
+        return first_attr or (cur if cur is not node else None)
+
     def add(self, node, name: str, kind: str, owner: str, parent: str | None = None) -> str:
         q = f"{owner}.{name}" if owner else name
         base, i = q, 2
@@ -149,12 +179,24 @@ class Walker:
         self.quals.add(q)
         body = self.body_of(node)
         head_end = body.start_byte if body is not None and body.start_byte > node.start_byte else min(node.end_byte, node.start_byte + 240)
-        self.facts["symbols"].append({
-            "q": q, "n": name, "k": kind, "s": node.start_point[0] + 1, "e": node.end_point[0] + 1,
+        start_node = self._start_with_attrs(node)
+        s_ln, e_ln = node_span(node, self.lines, start_node=start_node)
+        he, ds = ast_header_and_doc(node, body, self.lines, self.lang, s_ln, e_ln)
+        has_body = (
+            body is not None
+            or node.type == "macro_definition"
+            or any(c.type in ("arrow_expression_clause", "default_method_clause", "delete_method_clause") for c in node.named_children)
+        )
+        entry = {
+            "q": q, "n": name, "k": kind, "s": s_ln, "e": e_ln, "he": he,
             "sig": one_line(self.src[node.start_byte:head_end].decode("utf-8", "replace").rstrip(" {=")),
             "p": parent if parent is not None else (owner or None), "h": body_hash(self.t(node), _COMMENT),
-            "doc": self.doc_of(node), "x": self.exported(node, name),
-        })
+            "doc": self.doc_of(start_node or node), "x": self.exported(node, name),
+            **({"ds": ds} if ds else {}),
+        }
+        if kind in ("function", "method") and not has_body:
+            entry["_stub"] = True
+        self.facts["symbols"].append(entry)
         return q
 
     def define(self, node, kind: str, owner: str, cls: str | None):
@@ -175,6 +217,8 @@ class Walker:
         q = self.add(node, name, kind, owner_q, parent=parent)
         if parent == "":  # top-level symbol whose qualified name carries the type
             self.facts["symbols"][-1]["p"] = None
+        elif attach and parent == attach:
+            self.facts["symbols"][-1]["ool"] = True
         for target, rk in self.inherits(node):
             if target:
                 self.facts["refs"].append({"f": q, "n": target, "k": rk, "line": node.start_point[0] + 1})
@@ -801,19 +845,19 @@ class CppWalker(Walker):
     def name_of(self, node):
         if node.type == "function_definition":
             full = self.declarator_name(node.child_by_field_name("declarator"))
-            return full.replace("::", ".").rsplit(".", 1)[-1] if full else None
+            return _strip_angle_generics(full).replace("::", ".").rsplit(".", 1)[-1] if full else None
         if node.type == "type_definition":
             return self.declarator_name(node.child_by_field_name("declarator"))
         if node.type in ("class_specifier", "struct_specifier", "union_specifier", "enum_specifier"):
             if node.child_by_field_name("body") is None:
                 return None  # a forward declaration or a use, not a definition
         n = node.child_by_field_name("name")
-        return self.t(n).replace("::", ".").rsplit(".", 1)[-1] if n is not None else None
+        return _strip_angle_generics(self.t(n)).replace("::", ".").rsplit(".", 1)[-1] if n is not None else None
 
     def define(self, node, kind, owner, cls):
-        if node.type == "type_definition":  # typedef struct { … } name;
+        if node.type == "type_definition":  # typedef struct [Tag] { … } name;
             inner = node.child_by_field_name("type")
-            if inner is not None and inner.child_by_field_name("body") is not None and inner.child_by_field_name("name") is None:
+            if inner is not None and inner.child_by_field_name("body") is not None:
                 name = self.name_of(node)
                 if name:
                     q = self.add(node, name, "class", owner)
@@ -827,10 +871,11 @@ class CppWalker(Walker):
         if node.type != "function_definition":
             return None
         full = self.declarator_name(node.child_by_field_name("declarator"))
-        if full and "::" in full:
-            scope = full.rsplit("::", 1)[0]
-            scope = scope.rsplit("::", 1)[-1]
-            return _GENERIC.sub("", scope) or None
+        if full:
+            stripped = _strip_angle_generics(full)
+            if "::" in stripped:
+                scope = stripped.rsplit("::", 1)[0].rsplit("::", 1)[-1]
+                return scope.strip() or None
         return None
 
     def walk(self, node, owner, cls):
@@ -938,6 +983,9 @@ def extract_spec(text: str, lang: str) -> dict:
     src = text.encode("utf-8", "surrogatepass")
     tree = parser_for(lang).parse(src)
     w = WALKERS[lang](src)
+    errs = collect_syntax_errors(tree)
+    if errs:
+        w.facts["syntax_errors"] = errs
     facts = w.run(tree.root_node)
     first = tree.root_node.named_children[0] if tree.root_node.named_children else None
     if first is not None and first.type in ("comment", "line_comment", "block_comment"):

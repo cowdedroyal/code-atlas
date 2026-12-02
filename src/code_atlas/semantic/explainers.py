@@ -24,15 +24,15 @@ from pathlib import Path
 
 import yaml
 
-from ..explainer_kit.pack import lint_card, load_manifest
+from ..explainer_kit.pack import audit_card_browser, lint_card, load_manifest, load_media
 from ..graphdata import Index, load_index
 from ..index import cache_dir
 from . import store
 from .store import REGION_PREFIX
 
 DIRNAME = "explainers"
-MANIFEST_KEYS = ("kit", "id", "title", "questions", "summary", "anchors", "tags", "language", "anchor_hashes", "run", "at")
-CONTENT_KEYS = ("kit", "title", "questions", "summary", "anchors", "tags", "language")
+MANIFEST_KEYS = ("kit", "id", "kind", "title", "questions", "summary", "anchors", "tags", "language", "context", "anchor_hashes", "run", "at")
+CONTENT_KEYS = ("kit", "kind", "title", "questions", "summary", "anchors", "tags", "language", "context")
 
 
 def cards_dir(repo: Path) -> Path:
@@ -135,8 +135,53 @@ def card_status(idx: Index, sem: store.Semantic, cards: dict[str, dict]) -> dict
     return out
 
 
-def validate_card(repo: Path, src: Path, idx: Index | None = None) -> dict:
-    """Dry run: lint the files, then check every anchor against the current index."""
+_CONST_ASSIGN = re.compile(r"\b([A-Z][A-Z0-9_]{3,})\s*=\s*([0-9][0-9_.]*)")
+
+
+def _check_numeric_grounding(repo: Path, src: Path, anchors: list[str]) -> list[str]:
+    """Warn if uppercase constant=number thresholds in a scene do not appear in any anchored source file."""
+    file_paths: set[Path] = set()
+    for a in anchors:
+        if not isinstance(a, str) or a.startswith(REGION_PREFIX):
+            continue
+        rel = a.split("#", 1)[0]
+        p = repo / rel
+        if p.is_file():
+            file_paths.add(p)
+    if not file_paths:
+        return []
+    corpus_parts: list[str] = []
+    for p in sorted(file_paths):
+        try:
+            corpus_parts.append(p.read_text("utf-8", errors="ignore"))
+        except OSError:
+            pass
+    corpus = "\n".join(corpus_parts)
+    if not corpus:
+        return []
+    media, _ = load_media(src)
+    warnings: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for name, m in media.items():
+        if m.get("kind") != "scene":
+            continue
+        blob = json.dumps(m.get("scene") or {}, ensure_ascii=False)
+        for const_name, num_val in _CONST_ASSIGN.findall(blob):
+            key = (const_name, num_val)
+            if key in seen:
+                continue
+            seen.add(key)
+            num_plain = num_val.replace("_", "")
+            if const_name not in corpus and num_val not in corpus and num_plain not in corpus:
+                warnings.append(
+                    f"media/{name}.json: constant `{const_name} = {num_val}` not found in anchored files — "
+                    "verify against source or anchor the file that defines it"
+                )
+    return warnings
+
+
+def validate_card(repo: Path, src: Path, idx: Index | None = None, browser: bool = True) -> dict:
+    """Dry run: lint the files, check anchors, verify numeric grounding, and run Chrome geometry audit."""
     idx = idx or load_index(repo)
     if not idx.mapped:
         return {"ok": False, "errors": ["the structure index is empty — run `codeatlas scan` first"], "warnings": []}
@@ -162,6 +207,47 @@ def validate_card(repo: Path, src: Path, idx: Index | None = None) -> dict:
         if isinstance(a, str) and not _anchor_exists(idx, sem, _canonical(idx, a)):
             errors.append(f"card.yaml: anchor {a!r} does not exist in the index (run `codeatlas scan` if the code changed; "
                           "regions are written `region:<id>`)")
+    media_for_code, _ = load_media(src)
+    for mname, mobj in media_for_code.items():
+        if mobj.get("kind") != "scene" or not isinstance(mobj.get("scene"), dict):
+            continue
+        for sidx, st in enumerate(mobj["scene"].get("steps") or [], 1):
+            csp = st.get("code") if isinstance(st, dict) else None
+            if not isinstance(csp, dict):
+                continue
+            ct = csp.get("target")
+            if not isinstance(ct, str) or not ct.strip():
+                continue
+            cnode = _canonical(idx, ct)
+            if not _anchor_exists(idx, sem, cnode):
+                errors.append(
+                    f"media/{mname}.json: step {sidx} code.target {ct!r} does not exist in the index "
+                    "(use a mapped file path or `path#Symbol`)"
+                )
+            elif not cnode.startswith(REGION_PREFIX):
+                rel_file = cnode.split("#", 1)[0]
+                fmeta = idx.mapped.get(rel_file)
+                max_lines = max(1, int(fmeta.get("lines") or 1)) if fmeta else None
+                for pair in (csp.get("ranges") or []):
+                    if (max_lines is not None and isinstance(pair, list) and len(pair) == 2
+                            and (pair[0] > max_lines or pair[1] > max_lines)):
+                        errors.append(
+                            f"media/{mname}.json: step {sidx} code.ranges {pair} exceeds `{rel_file}` ({max_lines} lines)"
+                        )
+            for uidx, u in enumerate(csp.get("units") or [], 1):
+                if not isinstance(u, dict) or not isinstance(u.get("target"), str):
+                    continue
+                unode = _canonical(idx, u["target"])
+                if not _anchor_exists(idx, sem, unode):
+                    errors.append(
+                        f"media/{mname}.json: step {sidx} code.units[{uidx - 1}].target {u['target']!r} does not exist in the index"
+                    )
+    if not errors:
+        warnings.extend(_check_numeric_grounding(repo, src, anchors))
+        if browser:
+            berrs, bwarns = audit_card_browser(src)
+            errors.extend(berrs)
+            warnings.extend(bwarns)
     cid = manifest.get("id")
     if isinstance(cid, str) and cid in load_cards(repo):
         warnings.append(f"a card `{cid}` already exists and will be replaced")
@@ -246,11 +332,11 @@ def _record(repo: Path, run: str, at: str, before: dict, change: dict, intent: s
 
 
 @store.locked_write
-def apply_card(repo: Path, src: Path, run: str | None = None, idx: Index | None = None) -> dict:
+def apply_card(repo: Path, src: Path, run: str | None = None, idx: Index | None = None, browser: bool = True) -> dict:
     if err := _link_error(repo):
         return {"ok": False, "errors": [err], "warnings": []}
     idx = idx or load_index(repo)
-    report = validate_card(repo, src, idx)
+    report = validate_card(repo, src, idx, browser=browser)
     if not report["ok"]:
         return report
     manifest = load_manifest(src)
@@ -354,6 +440,8 @@ def search_cards(repo: Path, query: str = "", anchor: str | None = None, limit: 
             continue
         rows.append((score, c.get("at") or "", {"id": cid, "title": c.get("title"), "summary": c.get("summary"),
                                                 "questions": c.get("questions"), "anchors": anchors,
+                                                **({"kind": c["kind"]} if c.get("kind") else {}),
+                                                **({"context": c["context"]} if c.get("context") else {}),
                                                 **({"state": status[cid]["state"]} if cid in status else {})}))
     rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
     return {"ok": True, "total": len(rows), "cards": [r[2] for r in rows[:limit]]}

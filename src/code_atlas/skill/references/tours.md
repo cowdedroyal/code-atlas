@@ -1,50 +1,30 @@
-# Tours: walking a reader through one flow
+# Tours: walking a reader through architecture or one flow
 
-A tour is the fastest way into an unfamiliar codebase: "here is what happens when a request comes in",
-stop by stop, one sentence each, played on the map. Write tours for the two or three flows a newcomer
-must understand first — usually the main request/command path and the main data pipeline.
+A tour is the fastest way into an unfamiliar codebase, played stop by stop on the map. Choose the mode that fits the reader's goal:
 
-## Choosing a flow
+- **`mode: "architecture"` (default for onboarding & design ownership)**: 4–8 stops walking through the **key architectural stages and design decisions** (skipping boilerplate/plumbing completely). Stops may point directly to `region:<id>`, a file, or a key symbol, and do **not** require a 6-hop static call chain between consecutive stops. Pair each stop with a Blueprint or Decision card from the `explain` skill.
+- **`mode: "flow"` (default when omitted, for runtime tracing/debugging)**: 4–10 stops tracing one execution flow ("what happens when a request comes in"), where every step must be reachable within 6 hops or via `via_relation`.
 
-- Start where the outside world comes in: a route handler, CLI command, message consumer or UI event
-  (`agenda` → `tour` lists candidates with wide fan-out in `interface` regions).
-- End where the flow produces its effect: data written, response returned, job handed off.
-- 4–10 steps. Fewer and it says nothing; more and it is a call graph, not a story.
+## Choosing stops
+
+- **Architecture tour**: Start with the system's core blueprint (`region:<id>`), then stop only at the 4–7 places where a non-obvious design trade-off, core data/algorithm transformation, or cross-module contract lives. Skip CLI parsing, startup scripts, logging, config loaders, and ordinary CRUD wrappers.
+- **Flow tour**: Start where the outside world comes in (route handler, CLI command, message consumer, UI event) and end where the flow produces its effect. 4–10 steps.
 
 ## Each step
 
 ```json
-{"at": "api/routes/orders.py#create_order", "text": "Validates the cart and reserves stock before any money moves."}
+{"at": "region:core-runtime", "text": "Owns the explicit turn loop so retries, budgets and tracing stay decoupled from model adapters.", "card": "dec-explicit-loop"}
 ```
 
-- `at` is a symbol id (preferably) or a file.
-- Use IDs from `show`/`context`; generated viewer `path#@module` cards are not valid tour stops. A top-level
-  flow can start at its file when the file's scanned execution is the actual entry point.
-- `text` (≤ 220 chars) says what happens *here* and why it matters for the flow — not what the function is
-  called, not its parameters.
-- Skip plumbing (wrappers, logging, small helpers): the map draws the intermediate calls between two steps
-  for you, so you only stop where something meaningful happens.
+- `at` is a `region:<id>` (in `mode: "architecture"`), a symbol id, or a file.
+- Use IDs from `show`/`context`; generated viewer `path#@module` cards are not valid tour stops.
+- `text` (≤ 220 chars) says **why this stage/decision exists and what trade-off it makes** — not what the function is called or its parameter list.
+- Skip plumbing (wrappers, logging, small helpers, boilerplate startup scripts).
 
-## Connected, or it is not accepted
+## Connectivity (`mode: "flow"` vs `mode: "architecture"`)
 
-Every step after the first must be reachable from the story so far: `validate` checks that the scanner can
-follow calls from some earlier step (anything inside it) to this one within 6 hops, trying the nearest step
-first. So an orchestrator can appear once and its successive calls follow as separate steps. Reaching a class
-counts as reaching its methods. Use `codeatlas path <a> <b>` while drafting to see the chain.
-
-When the real link is invisible to static analysis — an HTTP call, a WebSocket message, a subprocess, a file
-one stage writes and the next reads — first record it as a relation (relations.md), then name it on the step:
-
-```json
-{"at": "app/server.py#websocket_endpoint", "text": "The backend receives the chat message.",
- "via_relation": "rel-1a2b3c4d5e"}
-```
-
-The relation's `src` must cover an earlier step and its `dst` this step (a region end covers every file in
-that region).
-
-If `validate` says there is no path, don't drop the check by switching to a file-level step: either add the
-step in between, or find out why the link is invisible and record it.
+- In **`mode: "architecture"`**, steps connect conceptually across stages (for example, offline pipeline → disk artifact → runtime loader → inference server), so `validate` does not require a 6-hop static call path. If a `via_relation` is named it is still checked; if two code steps happen to have a call path, the map draws it.
+- In **`mode: "flow"`**, every step after the first must be reachable from some earlier step within 6 hops (or via `via_relation` for links static analysis cannot see). Use `codeatlas path <a> <b>` while drafting.
 
 ## Hanging a step card
 

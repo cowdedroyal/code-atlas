@@ -40,10 +40,7 @@ queue names, file paths written in one place and read in another.
 
 ## tour
 
-`agenda --type tour` suggests starting symbols. For each flow: read the entry point (`show --code`), follow
-it with `show` and `codeatlas path <a> <b>`, pick the 4–10 stops where something meaningful happens, and write
-one tour per changeset ([tours.md](tours.md)). If two stops are linked only over HTTP/queues/files, add the
-relation first (same or earlier changeset) and reference it with `via_relation`.
+For onboarding and design ownership, write **1 architecture tour** (`mode: "architecture"`, 4–8 stops on `region:<id>` or key design symbols, skipping boilerplate/plumbing) and pair it with Blueprint + Decision cards via the `explain` skill. Use `mode: "flow"` (default) when tracing a concrete runtime call path (`agenda --type tour`, `codeatlas path <a> <b>`, 4–10 stops).
 
 When a step needs more than a sentence, hang a step card on it: apply the card first (`card apply`), then add
 `card: <id>` to that step; `validate` checks that one of the card's anchors covers the step. `codeatlas tours`

@@ -37,7 +37,16 @@ def scan(repo: Path = RepoOpt,
     """Scan the repository and (re)build the structure index."""
     from .scan import scan as run_scan
     rep = run_scan(repo, full=full, workers=workers, scip=scip or None)
-    emit({"ok": True, **rep.__dict__, "failed": rep.failed[:20], "failed_count": len(rep.failed)})
+    emit({
+        "ok": True,
+        **rep.__dict__,
+        "failed": rep.failed[:20],
+        "failed_count": len(rep.failed),
+        "syntax_errors": rep.syntax_errors[:30],
+        "syntax_error_count": len(rep.syntax_errors),
+        "span_violations": rep.span_violations[:30],
+        "span_violation_count": len(rep.span_violations),
+    })
 
 
 @app.command()
@@ -98,11 +107,13 @@ def tours(repo: Path = RepoOpt):
         t = sem.tours[tid]
         st = status.get(tid, {})
         states = st.get("steps") or []
-        out.append({"id": tid, "title": t.get("title"), "summary": t.get("summary"),
+        out.append({"id": tid, **({"mode": t["mode"]} if t.get("mode") else {}),
+                    "title": t.get("title"), "summary": t.get("summary"),
                     **({"state": st["state"]} if st.get("state") else {}),
                     "steps": [{"at": s.get("at"), "text": s.get("text"),
-                               **({"kind": "symbol"} if "#" in (s.get("at") or "") else
-                                  {"kind": "file", "symbols": per_file.get(s.get("at"), 0)}),
+                               **({"kind": "region"} if (s.get("at") or "").startswith("region:")
+                                  else {"kind": "symbol"} if "#" in (s.get("at") or "")
+                                  else {"kind": "file", "symbols": per_file.get(s.get("at"), 0)}),
                                **({"card": s["card"], "card_ok": s["card"] in cards} if s.get("card") else {}),
                                **({"state": states[i]} if i < len(states) and states[i] else {})}
                               for i, s in enumerate(t.get("steps") or [])]})
@@ -214,21 +225,23 @@ def card_bake(path: Path = typer.Argument(..., help="Card directory (card.yaml +
 
 
 @card_app.command("validate")
-def card_validate(path: Path = typer.Argument(..., help="Card directory (card.yaml + index.html)."), repo: Path = RepoOpt):
-    """Dry-run a card: lint its files and check every anchor against the index."""
+def card_validate(path: Path = typer.Argument(..., help="Card directory (card.yaml + index.html)."), repo: Path = RepoOpt,
+                  no_browser: bool = typer.Option(False, "--no-browser", help="Skip headless Chrome geometry audit.")):
+    """Dry-run a card: lint its files, check anchors, and run Chrome geometry audit when available."""
     from .semantic.explainers import validate_card
-    report = validate_card(repo.resolve(), path.resolve())
+    report = validate_card(repo.resolve(), path.resolve(), browser=not no_browser)
     emit(report)
     raise typer.Exit(0 if report["ok"] else 1)
 
 
 @card_app.command("apply")
 def card_apply(path: Path = typer.Argument(..., help="Card directory (card.yaml + index.html)."), repo: Path = RepoOpt,
-               run: str = typer.Option(None, help="Run id (default: timestamp).")):
+               run: str = typer.Option(None, help="Run id (default: timestamp)."),
+               no_browser: bool = typer.Option(False, "--no-browser", help="Skip headless Chrome geometry audit.")):
     """Validate a card and write it into .codemap/explainers/ (same id replaces; identical content changes nothing)."""
     from .semantic.explainers import apply_card
     _check_run(run)
-    report = apply_card(repo.resolve(), path.resolve(), run)
+    report = apply_card(repo.resolve(), path.resolve(), run, browser=not no_browser)
     emit(report)
     raise typer.Exit(0 if report["ok"] else 1)
 
@@ -260,6 +273,42 @@ def card_delete(card_id: str, repo: Path = RepoOpt, run: str = typer.Option(None
     report = delete_card(repo.resolve(), card_id, run)
     emit(report)
     raise typer.Exit(0 if report["ok"] else 1)
+
+
+@card_app.command("compile")
+def card_compile(source: Path = typer.Argument(..., help="A `*.spec.yaml` file or directory of spec files."),
+                 repo: Path = RepoOpt,
+                 out_dir: Path = typer.Option(None, "--out", "-o", help="Directory for compiled card folders."),
+                 apply: bool = typer.Option(False, "--apply", help="Apply compiled cards into .codemap/explainers/."),
+                 tour: bool = typer.Option(False, "--tour", help="Auto-generate and apply the architecture tour (requires --apply)."),
+                 tour_id: str = typer.Option("architecture-highlights", "--tour-id"),
+                 no_browser: bool = typer.Option(False, "--no-browser", help="Skip headless Chrome geometry audit.")):
+    """Compile compact card spec YAML(s) with Tree-sitter line anchoring, auto noise folding, HTML assembly, and validation."""
+    from .semantic.card_compile import compile_specs
+    report = compile_specs(
+        repo.resolve(),
+        source.resolve(),
+        out_dir=out_dir.resolve() if out_dir else None,
+        apply=apply,
+        build_tour=tour,
+        tour_id=tour_id,
+        browser=not no_browser,
+    )
+    emit(report)
+    raise typer.Exit(0 if report.get("ok") else 1)
+
+
+glossary_app = typer.Typer(help="Repository domain glossary (.codemap/glossary.yaml) for inline code term popovers.")
+app.add_typer(glossary_app, name="glossary")
+
+
+@glossary_app.command("apply")
+def glossary_apply(file: Path = typer.Option(..., "--file", "-f", help="Glossary YAML file."), repo: Path = RepoOpt):
+    """Validate, auto-link definitions, and write .codemap/glossary.yaml."""
+    from .semantic.glossary import apply_glossary
+    report = apply_glossary(repo.resolve(), file.resolve())
+    emit(report)
+    raise typer.Exit(0 if report.get("ok") else 1)
 
 
 skill_app = typer.Typer(help="The agent skill that writes the semantic layer.")

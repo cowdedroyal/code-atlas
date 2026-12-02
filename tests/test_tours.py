@@ -283,3 +283,35 @@ def test_a_step_path_containing_card_is_not_a_card_problem(tmp_path):
     assert st["state"] == "broken" and st["problem_kinds"] == ["link"]
     task = next(t for t in agenda(repo, limit=100, types=["refresh"])["tasks"] if t["target"] == "tour:charging")
     assert task["reason"] == "tour: two consecutive steps are no longer connected"
+
+
+def test_architecture_tour_supports_regions_conceptual_hops_and_design_cards(tmp_path):
+    repo = setup(tmp_path)
+    bp = card_draft(tmp_path, cid="repo-blueprint", anchors=("region:services",))
+    manifest = yaml.safe_load((bp / "card.yaml").read_text("utf-8"))
+    manifest["kind"] = "blueprint"
+    manifest["context"] = {"role": "System overview", "problem": "Keep persistence separate from service flow",
+                           "tradeoff": "Thin service orchestration over model methods"}
+    (bp / "card.yaml").write_text(yaml.safe_dump(manifest, allow_unicode=True), "utf-8")
+    assert apply_card(repo, bp, run="c1")["ok"]
+    arch = {
+        "id": "arch-design",
+        "mode": "architecture",
+        "title": "Architecture & Key Decisions",
+        "summary": "Walks the design choices without tracing boilerplate.",
+        "steps": [
+            {"at": "region:services", "text": "Service region orchestrates domain operations.", "card": "repo-blueprint"},
+            {"at": "app/models.py#Base.save", "text": "Persistence sits behind Base.save instead of inline IO."},
+        ],
+    }
+    report = apply(repo, {"tours": [arch]}, run="t1")
+    assert report["ok"], report["errors"]
+    assert not any("stops at a file" in w for w in report["warnings"])
+    data = build_data(repo)["graph"]
+    tour = next(t for t in data["tours"] if t["id"] == "arch-design")
+    assert tour["mode"] == "architecture"
+    assert tour["steps"][0]["ref"]["t"] == "region"
+    assert tour["steps"][0]["card"] == "repo-blueprint"
+    card_meta = next(c for c in data["explainers"] if c["id"] == "repo-blueprint")
+    assert card_meta["kind"] == "blueprint"
+    assert card_meta["context"]["problem"] == "Keep persistence separate from service flow"

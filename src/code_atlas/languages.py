@@ -38,7 +38,7 @@ OUTLINE = {
     ".json": "json", ".jsonc": "json",
     ".sql": "sql",
 }
-OUTLINE_NAMES = {"dockerfile": "dockerfile", "containerfile": "dockerfile", "makefile": "makefile"}
+OUTLINE_NAMES = {"dockerfile": "dockerfile", "containerfile": "dockerfile", "makefile": "makefile", "gnumakefile": "makefile"}
 
 # Extensions tree-sitter would claim but that carry no code structure worth parsing.
 PLAIN = {".txt", ".rst", ".adoc", ".csv", ".tsv", ".log", ".ini", ".cfg", ".conf", ".env", ".example",
@@ -59,10 +59,12 @@ def detect(path: str) -> LangInfo:
         return LangInfo(TIER1[ext], "1")
     if ext in SFC:
         return LangInfo(SFC[ext], "1")
+    if name in OUTLINE_NAMES or name.startswith(("dockerfile", "containerfile")) or ext == ".dockerfile":
+        return LangInfo(OUTLINE_NAMES.get(name, "dockerfile"), "outline")
+    if name.startswith("makefile.") or ext == ".mk":
+        return LangInfo("makefile", "outline")
     if ext in OUTLINE:
         return LangInfo(OUTLINE[ext], "outline")
-    if name in OUTLINE_NAMES or name.startswith("dockerfile"):
-        return LangInfo(OUTLINE_NAMES.get(name, "dockerfile"), "outline")
     if ext in PLAIN or not ext:
         return LangInfo(None, "none")
     try:

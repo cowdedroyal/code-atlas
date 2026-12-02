@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from . import body_hash, empty_facts, one_line
+from . import ast_header_and_doc, body_hash, collect_syntax_errors, empty_facts, finalize_symbols, node_span, one_line
 from .ts import parser_for, text_of
 
 _DOTTED = re.compile(r"^[A-Za-z_$][\w$.]*$")
@@ -16,6 +16,7 @@ _COMMENT = r"//[^\n]*|/\*.*?\*/"
 _FUNC_VALUES = {"arrow_function", "function_expression", "function", "generator_function"}
 _DECL_KIND = {
     "function_declaration": "function", "generator_function_declaration": "function",
+    "function_signature": "function",
     "class_declaration": "class", "abstract_class_declaration": "class", "class": "class",
     "interface_declaration": "interface", "type_alias_declaration": "type", "enum_declaration": "enum",
     "module": "namespace", "internal_module": "namespace",
@@ -26,41 +27,61 @@ _SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.I)
 
 def extract_ecmascript(text: str, lang: str, quals: set[str] | None = None) -> dict:
     src = text.encode("utf-8", "surrogatepass")
+    lines = text.splitlines()
     tree = parser_for(lang).parse(src)
-    w = _Walker(src, quals)
+    w = _Walker(src, lines, quals, lang=lang)
+    errs = collect_syntax_errors(tree)
+    if errs:
+        w.facts["syntax_errors"] = errs
     w.module(tree.root_node)
     w.facts["doc"] = _header_comment(text)
     if text.startswith("#!"):
         w.facts["entry"] = True
-    return w.facts
+    return finalize_symbols(w.facts, lang=lang) if quals is None else w.facts
 
 
 def extract_sfc(text: str) -> dict:
-    """Vue/Svelte: parse every <script> block with the JS/TS walker and shift line numbers."""
+    """Vue/Svelte: parse every <script> block with the JS/TS/TSX walker and shift line numbers."""
     facts = empty_facts()
     comments = [(c.start(), c.end()) for c in re.finditer(r"<!--.*?-->", text, re.S)]
     quals: set[str] = set()  # shared across blocks so a name declared twice gets the usual ~n suffix
+    sfc_errs: list[dict] = []
     for m in _SCRIPT.finditer(text):
         if any(a <= m.start() < b for a, b in comments):
             continue  # a commented-out <script> block is not code
         attrs, body = m.group(1), m.group(2)
-        lang = "typescript" if re.search(r'lang\s*=\s*["\']ts', attrs) else "javascript"
+        if re.search(r'lang\s*=\s*["\']tsx\b', attrs, re.I):
+            lang = "tsx"
+        elif re.search(r'lang\s*=\s*["\']ts\b', attrs, re.I):
+            lang = "typescript"
+        else:
+            lang = "javascript"
         offset = text.count("\n", 0, m.start(2))
         part = extract_ecmascript(body, lang, quals)
         for s in part["symbols"]:
             s["s"] += offset
             s["e"] += offset
+            if "he" in s and s["he"] is not None:
+                s["he"] += offset
+            if s.get("ds"):
+                s["ds"] = [d + offset for d in s["ds"]]
+        for err in part.get("syntax_errors") or []:
+            sfc_errs.append({**err, "line": err["line"] + offset})
         for key in ("imports", "refs"):
             for r in part[key]:
                 r["line"] += offset
         for key in ("symbols", "imports", "refs"):
             facts[key].extend(part[key])
-    return facts
+    if sfc_errs:
+        facts["syntax_errors"] = sfc_errs[:8]
+    return finalize_symbols(facts, lang="vue")
 
 
 class _Walker:
-    def __init__(self, src: bytes, quals: set[str] | None = None):
+    def __init__(self, src: bytes, lines: list[str] | None = None, quals: set[str] | None = None, lang: str = "javascript"):
         self.src = src
+        self.lines = lines
+        self.lang = lang
         self.facts = empty_facts()
         self.quals: set[str] = quals if quals is not None else set()
         self.exported_names: set[str] = set()
@@ -158,8 +179,75 @@ class _Walker:
                 self.facts["default"] = self.t(ch)
             elif ch.type in _FUNC_VALUES or ch.type == "class":
                 self.facts["default"] = self.declaration(ch, "", True, fallback_name="default")
+            elif self._try_options_component(ch, node):
+                pass
             else:
                 self.refs(ch, "")
+
+    def _try_options_component(self, expr, export_node) -> bool:
+        """Vue/Options API: `export default defineComponent({ name, methods: { ... }, computed: { ... } })` or object."""
+        obj = None
+        if expr.type == "object":
+            obj = expr
+        elif expr.type == "call_expression":
+            fn = expr.child_by_field_name("function")
+            if fn is not None and self.t(fn).split(".")[-1] in ("defineComponent", "extend", "component"):
+                args = expr.child_by_field_name("arguments")
+                if args is not None:
+                    obj = next((a for a in args.named_children if a.type == "object"), None)
+        if obj is None:
+            return False
+        comp_name = "default"
+        has_options_shape = False
+        option_sections = {"methods", "computed", "watch"}
+        lifecycle_hooks = {
+            "setup", "data", "created", "beforeCreate", "mounted", "beforeMount",
+            "updated", "beforeUpdate", "unmounted", "beforeUnmount", "destroyed",
+        }
+        for prop in obj.named_children:
+            if prop.type == "pair":
+                k_node, v_node = prop.child_by_field_name("key"), prop.child_by_field_name("value")
+                k_txt = self.string(k_node) if k_node is not None else ""
+                if k_txt == "name" and v_node is not None and v_node.type == "string":
+                    comp_name = self.string(v_node) or "default"
+                if k_txt in option_sections or k_txt in lifecycle_hooks or k_txt in ("props", "emits", "components"):
+                    has_options_shape = True
+            elif prop.type == "method_definition":
+                nn = prop.child_by_field_name("name")
+                if nn is not None and self.t(nn) in lifecycle_hooks:
+                    has_options_shape = True
+        if not has_options_shape:
+            return False
+        comp_q = self.add_symbol(obj, comp_name, "class", "", True, span=export_node)
+        self.facts["default"] = comp_q
+        for prop in obj.named_children:
+            if prop.type == "method_definition":
+                nn = prop.child_by_field_name("name")
+                mname = self.t(nn) if nn is not None else "?"
+                mq = self.add_symbol(prop, mname, "method", comp_q, True)
+                self.refs(prop.child_by_field_name("body"), mq)
+            elif prop.type == "pair":
+                k_node, v_node = prop.child_by_field_name("key"), prop.child_by_field_name("value")
+                k_txt = self.string(k_node) if k_node is not None else ""
+                if k_txt in option_sections and v_node is not None and v_node.type == "object":
+                    for sub in v_node.named_children:
+                        if sub.type == "method_definition":
+                            sn = sub.child_by_field_name("name")
+                            sname = self.t(sn) if sn is not None else "?"
+                            sq = self.add_symbol(sub, sname, "method", comp_q, True)
+                            self.refs(sub.child_by_field_name("body"), sq)
+                        elif sub.type == "pair":
+                            sk, sv = sub.child_by_field_name("key"), sub.child_by_field_name("value")
+                            sname = self.string(sk) if sk is not None else ""
+                            if sname and sv is not None:
+                                sq = self.add_symbol(sub, sname, "method", comp_q, True)
+                                self.refs(sv, sq)
+                elif k_txt in lifecycle_hooks and v_node is not None and _is_function_like(v_node):
+                    mq = self.add_symbol(prop, k_txt, "method", comp_q, True)
+                    self.refs(v_node, mq)
+                elif v_node is not None:
+                    self.refs(v_node, comp_q)
+        return True
 
     def module_expression(self, node):
         expr = node.named_children[0] if node.named_children else None
@@ -178,12 +266,57 @@ class _Walker:
         self.refs(node, "")
 
     # --- declarations --------------------------------------------------------------------------
+    def _leading_decorator(self, node):
+        cur = node
+        if cur.parent is not None and cur.parent.type == "export_statement":
+            cur = cur.parent
+        first_dec = None
+        for ch in cur.children:
+            if ch.type == "decorator":
+                first_dec = ch
+                break
+            break
+        prev = cur.prev_named_sibling
+        while prev is not None and prev.type == "decorator" and prev.end_point[0] >= (first_dec or cur).start_point[0] - 1:
+            first_dec = prev
+            prev = prev.prev_named_sibling
+        return first_dec or (cur if cur is not node else None)
+
+    def _walk_fn_body_with_inners(self, body, owner_q: str, total_lines: int):
+        if body is None:
+            return
+        if body.type != "statement_block" or total_lines < 45:
+            self.refs(body, owner_q)
+            return
+        for ch in body.named_children:
+            if ch.type in ("function_declaration", "generator_function_declaration"):
+                s_ln, e_ln = node_span(ch, self.lines)
+                if (e_ln - s_ln + 1) >= 12:
+                    self.declaration(ch, owner_q, False)
+                    continue
+            elif ch.type in ("lexical_declaration", "variable_declaration") and len(ch.named_children) == 1:
+                d = ch.named_children[0]
+                if d.type == "variable_declarator":
+                    nn, val = d.child_by_field_name("name"), d.child_by_field_name("value")
+                    if nn is not None and nn.type == "identifier" and val is not None and _is_function_like(val):
+                        s_ln, e_ln = node_span(ch, self.lines)
+                        if (e_ln - s_ln + 1) >= 12:
+                            iq = self.add_symbol(d, self.t(nn), "function", owner_q, False, span=ch)
+                            for f in ("type", "value"):
+                                part = d.child_by_field_name(f)
+                                if part is not None:
+                                    self.refs(part, iq)
+                            continue
+            self.refs(ch, owner_q)
+
     def declaration(self, node, owner: str, exported: bool, fallback_name: str | None = None, name: str | None = None):
         kind = _DECL_KIND.get(node.type, "function")
         if name is None:
             nn = node.child_by_field_name("name")
             name = self.t(nn) if nn is not None else (fallback_name or "anonymous")
-        q = self.add_symbol(node, name, kind, owner, exported)
+        is_stub = kind == "function" and node.child_by_field_name("body") is None
+        start_node = self._leading_decorator(node)
+        q = self.add_symbol(node, name, kind, owner, exported, start_node=start_node, is_stub=is_stub)
         if kind == "class":
             for h in node.named_children:
                 if h.type == "class_heritage":
@@ -209,40 +342,75 @@ class _Walker:
                         self.ref(q, self.t(v).split("<")[0], "inherit", v)
             self.refs(node.child_by_field_name("body"), q)
         else:
-            for f in ("parameters", "return_type", "body", "value", "type_parameters"):
+            s_ln, e_ln = node_span(node, self.lines, start_node=start_node)
+            for f in ("parameters", "return_type", "value", "type_parameters"):
                 part = node.child_by_field_name(f)
                 if part is not None:
                     self.refs(part, q)
+            self._walk_fn_body_with_inners(node.child_by_field_name("body"), q, e_ln - s_ln + 1)
         return q
 
     def class_body(self, body, cls: str):
+        ctor_fields: list[tuple[str, object]] = []
+        seen_ctor: set[str] = set()
+        pending_dec_start = None
         for m in body.named_children:
             t = m.type
+            if t == "decorator":
+                if pending_dec_start is None:
+                    pending_dec_start = m
+                self.refs(m, cls)
+                continue
+            dec_start = pending_dec_start
+            pending_dec_start = None
             if t in ("method_definition", "method_signature", "abstract_method_signature"):
                 nn = m.child_by_field_name("name")
                 name = self.t(nn) if nn is not None else "?"
-                q = self.add_symbol(m, name, "method", cls, True)
-                for f in ("parameters", "return_type", "body"):
+                mbody = m.child_by_field_name("body")
+                is_stub = t in ("method_signature", "abstract_method_signature") or mbody is None
+                is_setter = any(c.type == "set" for c in m.children)
+                setter_for = (f"{cls}.{name}" if cls else name) if is_setter else None
+                q = self.add_symbol(m, name, "method", cls, True, start_node=dec_start, is_stub=is_stub, setter_for=setter_for)
+                if name == "constructor" and mbody is not None:
+                    for st in mbody.named_children:
+                        expr = st.named_children[0] if st.type == "expression_statement" and st.named_children else None
+                        if expr is not None and expr.type == "assignment_expression":
+                            left = expr.child_by_field_name("left")
+                            if left is not None and left.type == "member_expression":
+                                obj, prop = left.child_by_field_name("object"), left.child_by_field_name("property")
+                                if obj is not None and prop is not None and obj.type == "this":
+                                    fname = self.t(prop)
+                                    if fname and fname not in seen_ctor:
+                                        seen_ctor.add(fname)
+                                        ctor_fields.append((fname, st))
+                s_ln, e_ln = node_span(m, self.lines, start_node=dec_start)
+                for f in ("parameters", "return_type"):
                     part = m.child_by_field_name(f)
                     if part is not None:
                         self.refs(part, q)
+                self._walk_fn_body_with_inners(mbody, q, e_ln - s_ln + 1)
             elif t in ("public_field_definition", "field_definition", "property_signature"):
                 nn = m.child_by_field_name("name") or m.child_by_field_name("property")
                 name = self.t(nn) if nn is not None else "?"
                 value = m.child_by_field_name("value")
                 kind = "method" if value is not None and value.type in _FUNC_VALUES else "field"
-                q = self.add_symbol(m, name, kind, cls, True)
+                q = self.add_symbol(m, name, kind, cls, True, start_node=dec_start)
                 for f in ("type", "value"):
                     part = m.child_by_field_name(f)
                     if part is not None:
                         self.refs(part, q)
-            elif t == "decorator":
-                self.refs(m, cls)
             else:
                 self.refs(m, cls)
+        if ctor_fields:
+            declared = {s["n"] for s in self.facts["symbols"] if s["p"] == cls}
+            for fname, fstmt in ctor_fields:
+                if fname not in declared:
+                    declared.add(fname)
+                    self.add_symbol(fstmt, fname, "field", cls, not fname.startswith(("_", "#")))
 
     def variables(self, node, exported: bool):
         const = self.t(node).lstrip().startswith("const")
+        outer_span = node.parent if (node.parent is not None and node.parent.type == "export_statement" and len(node.named_children) == 1) else node
         for d in node.named_children:
             if d.type != "variable_declarator":
                 continue
@@ -259,11 +427,20 @@ class _Walker:
                 kind = "class" if value.type == "class" else "function"
             else:
                 kind = "constant" if const else "variable"
-            q = self.add_symbol(d, name, kind, "", exported, span=node if len(node.named_children) == 1 else d)
-            for f in ("type", "value"):
-                part = d.child_by_field_name(f)
-                if part is not None:
-                    self.refs(part, q)
+            sp = outer_span if len(node.named_children) == 1 else d
+            q = self.add_symbol(d, name, kind, "", exported, span=sp)
+            s_ln, e_ln = node_span(sp, self.lines)
+            ty_part = d.child_by_field_name("type")
+            if ty_part is not None:
+                self.refs(ty_part, q)
+            if value is not None and kind == "function" and value.type in _FUNC_VALUES:
+                for f in ("parameters", "return_type"):
+                    part = value.child_by_field_name(f)
+                    if part is not None:
+                        self.refs(part, q)
+                self._walk_fn_body_with_inners(value.child_by_field_name("body"), q, e_ln - s_ln + 1)
+            elif value is not None:
+                self.refs(value, q)
 
     def require(self, call, local: str):
         args = call.child_by_field_name("arguments")
@@ -272,7 +449,7 @@ class _Walker:
             self.facts["imports"].append({"m": self.string(s), "names": [], "star": False, "alias": local,
                                           "line": call.start_point[0] + 1, "re": False})
 
-    def add_symbol(self, node, name: str, kind: str, owner: str, exported: bool, span=None) -> str:
+    def add_symbol(self, node, name: str, kind: str, owner: str, exported: bool, span=None, start_node=None, is_stub: bool = False, setter_for: str | None = None) -> str:
         span = span or node
         q = f"{owner}.{name}" if owner else name
         base, n = q, 2
@@ -281,15 +458,27 @@ class _Walker:
         self.quals.add(q)
         body = node.child_by_field_name("body")
         value = node.child_by_field_name("value")
-        if body is None and value is not None:  # const f = (…) => { … }
-            body = value.child_by_field_name("body")
+        fn_node = node
+        if body is None and value is not None:  # const f = (…) => { … } or React.memo(forwardRef((…) => { … }))
+            fn_node = _unwrap_function_like(value) or value
+            body = fn_node.child_by_field_name("body") if fn_node is not None else None
+        elif body is None and node.type == "object":
+            body = node
         head_end = body.start_byte if body is not None and body.start_byte > node.start_byte else min(node.end_byte, node.start_byte + 200)
         sig = one_line(self.src[span.start_byte: head_end].decode("utf-8", "replace").rstrip(" {=>"))
-        self.facts["symbols"].append({
-            "q": q, "n": name, "k": kind, "s": span.start_point[0] + 1, "e": span.end_point[0] + 1,
+        s_ln, e_ln = node_span(span, self.lines, start_node=start_node)
+        he, ds = ast_header_and_doc(fn_node, body, self.lines, self.lang, s_ln, e_ln)
+        entry = {
+            "q": q, "n": name, "k": kind, "s": s_ln, "e": e_ln, "he": he,
             "sig": sig, "p": owner or None, "h": body_hash(self.t(span), _COMMENT),
-            "doc": self.jsdoc(span), "x": exported or (owner != "" and not name.startswith("#")),
-        })
+            "doc": self.jsdoc(start_node or span), "x": exported or (owner != "" and not name.startswith("#")),
+            **({"ds": ds} if ds else {}),
+        }
+        if is_stub:
+            entry["_stub"] = True
+        if setter_for:
+            entry["_setter_for"] = setter_for
+        self.facts["symbols"].append(entry)
         return q
 
     def jsdoc(self, node) -> str | None:
@@ -415,11 +604,25 @@ def _header_comment(text: str) -> str | None:
     return None
 
 
-def _is_function_like(value) -> bool:
+def _unwrap_function_like(value, depth: int = 0):
+    if value is None or depth > 4:
+        return None
     if value.type in _FUNC_VALUES or value.type == "class":
-        return True
-    # React.memo(() => …), forwardRef(function …), styled(...)…: a call wrapping a function literal
+        return value
+    if value.type in ("parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion"):
+        for c in value.named_children:
+            found = _unwrap_function_like(c, depth + 1)
+            if found is not None:
+                return found
     if value.type == "call_expression":
         args = value.child_by_field_name("arguments")
-        return args is not None and any(a.type in _FUNC_VALUES for a in args.named_children)
-    return False
+        if args is not None:
+            for a in args.named_children:
+                found = _unwrap_function_like(a, depth + 1)
+                if found is not None:
+                    return found
+    return None
+
+
+def _is_function_like(value, depth: int = 0) -> bool:
+    return _unwrap_function_like(value, depth) is not None

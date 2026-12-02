@@ -130,7 +130,7 @@ def _shape_errors(cs) -> list[str]:
                 if it.get("op", "upsert") in ("delete", "confirm") and not isinstance(it.get("id"), str):
                     errs.append(f"{w}: `id` must be a string")
             elif sec == "tours":
-                for k in ("title", "summary"):
+                for k in ("mode", "title", "summary"):
                     if it.get(k) is not None and not isinstance(it.get(k), str):
                         errs.append(f"{w}: `{k}` must be a string")
                 steps = it.get("steps")
@@ -304,7 +304,8 @@ def _apply_ops(ck: Checker, cs: dict) -> dict:
         elif op == "upsert":
             steps = [{k: s.get(k) for k in ("at", "text", "via_relation", "card") if s.get(k) is not None}
                      if isinstance(s, dict) else s for s in (t.get("steps") or [])]
-            sem.tours[tid] = {"id": tid, "title": t.get("title"), "summary": t.get("summary"), "steps": steps}
+            sem.tours[tid] = {"id": tid, **({"mode": t["mode"]} if t.get("mode") else {}),
+                              "title": t.get("title"), "summary": t.get("summary"), "steps": steps}
             ck.touched_tours.add(tid)
         elif op == "confirm":
             if tid not in sem.tours:
@@ -327,6 +328,8 @@ def _granularity_warnings(idx: Index, sem: Semantic, tour_ids, warnings: list[st
         per_file[s["path"]] += 1
     for tid in sorted(tour_ids):
         t = sem.tours.get(tid) or {}
+        if t.get("mode") == "architecture":
+            continue
         steps = t.get("steps") or []
         symbol_files = {(s.get("at") or "").split("#", 1)[0] for s in steps if isinstance(s, dict) and "#" in (s.get("at") or "")}
         for i, s in enumerate(steps):
@@ -474,12 +477,16 @@ def apply(repo: Path, cs: dict, run: str | None = None) -> dict:
         prev = old.tours.get(tid)
         same = prev and [{k: s.get(k) for k in ("at", "text", "via_relation", "card")} for s in prev.get("steps", [])] == \
             [{k: s.get(k) for k in ("at", "text", "via_relation", "card")} for s in t["steps"]] and \
-            (prev.get("title"), prev.get("summary")) == (t.get("title"), t.get("summary"))
-        if same and (tid not in confirmed["tours"] or all(s.get("anchor") == idx.anchor(s["at"]) for s in prev["steps"])):
+            (prev.get("mode"), prev.get("title"), prev.get("summary")) == (t.get("mode"), t.get("title"), t.get("summary"))
+        if same and (tid not in confirmed["tours"] or all(
+                s["at"].startswith(REGION_PREFIX) or s.get("anchor") == idx.anchor(s["at"]) for s in prev["steps"])):
             sem.tours[tid] = prev
             continue
         for s in t["steps"]:
-            s["anchor"] = idx.anchor(s["at"])
+            if s["at"].startswith(REGION_PREFIX):
+                s.pop("anchor", None)
+            else:
+                s["anchor"] = idx.anchor(s["at"])
         t.update({"run": run, "at": at})
     try:
         store.save(repo, sem)

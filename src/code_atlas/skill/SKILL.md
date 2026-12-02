@@ -47,7 +47,8 @@ do not become map nodes.
 | "assign the rest" | **assign** | `agenda --type assign` → place each group |
 | "annotate / explain" | **annotate** | notes for regions, then important files and symbols |
 | "how do the parts connect" | **link** | relations between regions, especially invisible ones |
-| "walk me through X / write a tour" | **tour** | 4–10 connected steps through one flow ([references/tours.md](references/tours.md)) |
+| "walk me through X / write a tour" | **tour** | 4–8 architectural decisions (`mode: "architecture"`) or 4–10 call steps (`mode: "flow"`) ([references/tours.md](references/tours.md)) |
+| "生成 codemap 和讲解动画 / map + explain" | **regionize → script → parallel explain** | Finish regions + top relations + core region notes first, then follow the `explain` skill (one-shot full package: parallel Explorer subagents → coordinator writes plain-spoken `.codemap/script.md` with per-step source line ranges → parallel Builder subagents bake & validate `repo-blueprint` + Top 3–4 highlight cards → apply + architecture tour + `codeatlas build`) |
 | "refresh / it's out of date" | **refresh** | rewrite stale notes, fix orphaned relations, repair stale or broken tours |
 | "run a round" | **auto** | follow `agenda` for N tasks (default 8) |
 

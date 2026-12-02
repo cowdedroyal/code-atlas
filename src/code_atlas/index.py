@@ -13,7 +13,8 @@ create table if not exists files (
   hash text, entry integer default 0, doc text, mtime integer);
 create table if not exists symbols (
   id text primary key, path text, qual text, name text, kind text, start integer, "end" integer,
-  sig text, parent text, hash text, doc text, exported integer);
+  sig text, parent text, hash text, doc text, exported integer,
+  header_end integer, doc_start integer, doc_end integer);
 create index if not exists symbols_path on symbols(path);
 create index if not exists symbols_name on symbols(name);
 create table if not exists edges (src text, dst text, type text, conf real, via text, count integer);
@@ -62,6 +63,10 @@ def connect(repo: Path) -> sqlite3.Connection:
             db.execute(f"alter table files add column {col} {decl}")
     if "anchor_hash" not in cols:
         db.execute("alter table files add column anchor_hash text")
+    scols = {r[1] for r in db.execute("pragma table_info(symbols)")}
+    for col, decl in (("header_end", "integer"), ("doc_start", "integer"), ("doc_end", "integer")):
+        if col not in scols:
+            db.execute(f"alter table symbols add column {col} {decl}")
     return db
 
 

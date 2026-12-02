@@ -1,6 +1,6 @@
 export interface Token { text: string; className?: string }
 export type TokenLines = Token[][];
-export const MAX_HIGHLIGHT_CHARS = 100_000;
+export const MAX_HIGHLIGHT_CHARS = 300_000;
 export const MAX_CODE_LINES = 400;
 import { languageAliases, grammarNames } from "./languageNames.ts";
 const supported = new Set(grammarNames);

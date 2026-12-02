@@ -29,9 +29,9 @@ One JSON object; every section is optional. `op` defaults to `upsert` (regions, 
     {"op": "delete", "id": "rel-0123456789"}
   ],
   "tours": [
-    {"op": "upsert", "id": "place-an-order", "title": "…", "summary": "…",
-     "steps": [{"at": "web/src/pages/Checkout.tsx#submitOrder", "text": "…"},
-               {"at": "api/routes/orders.py#create_order", "text": "…", "via_relation": "rel-0123456789"}]},
+    {"op": "upsert", "id": "architecture-overview", "mode": "architecture", "title": "…", "summary": "…",
+     "steps": [{"at": "region:core-runtime", "text": "…", "card": "repo-blueprint"},
+               {"at": "api/routes/orders.py#create_order", "text": "…", "card": "dec-order-lock"}]},
     {"op": "delete", "id": "old-tour"}
   ]
 }
@@ -48,8 +48,8 @@ One JSON object; every section is optional. `op` defaults to `upsert` (regions, 
 | `match` | gitignore-style glob; must match ≥ 1 mapped file; re-adding an existing `match` moves it last |
 | `also` | secondary regions (highlighting only; the primary region decides placement) |
 | note `target` | `region:<id>`, a file path, or an indexed symbol id `path#Qual.name` (from `show` / `context`); generated `path#@module` cards are not valid targets |
-| tour `id` / `title` ≤ 60 / `summary` ≤ 300 | slug; a tour is replaced as a whole on upsert |
-| tour `steps` | 2–20; `at` is a symbol id or file, `text` ≤ 220; consecutive steps must be connected: each step reachable by a call path (≤ 6 hops) from some earlier step, or by the relation named in `via_relation` — see tours.md |
+| tour `id` / `mode` / `title` ≤ 60 / `summary` ≤ 300 | slug; optional `mode` is `"flow"` (default) or `"architecture"` |
+| tour `steps` | 2–20; `at` is a symbol id, file, or (in `mode: "architecture"`) `region:<id>`, `text` ≤ 220; `flow` tours require ≤ 6-hop call reachability or `via_relation`, while `architecture` tours connect design stages directly — see tours.md |
 | relation `family` | `control data contract config observe` |
 | `label` ≤ 48, `rationale` ≤ 200 | see relations.md |
 | `evidence` | ≥ 1 symbol id, file path, or `path:start-end` that exists in the current index |

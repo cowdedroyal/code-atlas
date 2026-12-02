@@ -61,12 +61,24 @@ def show(repo: Path, target: str, code: bool = False, limit: int = 40) -> dict:
         out["symbols"] = [dict(r) for r in syms]
         ids = [target] + [r["id"] for r in syms]
         out["externals"] = [r[0] for r in db.execute("select pkg from externals where path = ?", (target,))]
+        if code:
+            lines = (repo / target).read_text("utf-8", "replace").splitlines()
+            cap = min(len(lines), 220)
+            out["code"] = "\n".join(lines[:cap])
+            out["numbered_code"] = "\n".join(f"{ln:4d}: {lines[ln - 1]}" for ln in range(1, cap + 1))
+            if len(lines) > cap:
+                out["truncated_lines"] = len(lines) - cap
     else:
         out["symbol"] = dict(s)
         ids = [target] + [r[0] for r in db.execute("select id from symbols where id like ?", (target + ".%",))]
         if code:
             lines = (repo / s["path"]).read_text("utf-8", "replace").splitlines()
-            out["code"] = "\n".join(lines[s["start"] - 1: s["end"]])
+            lo, hi = s["start"], s["end"]
+            out["code"] = "\n".join(lines[lo - 1: hi])
+            cap_hi = min(hi, lo + 220 - 1)
+            out["numbered_code"] = "\n".join(f"{ln:4d}: {lines[ln - 1]}" for ln in range(lo, cap_hi + 1))
+            if hi > cap_hi:
+                out["truncated_lines"] = hi - cap_hi
     out["outgoing"] = _edges(db, "src", ids, limit)
     out["incoming"] = _edges(db, "dst", ids, limit)
     db.close()

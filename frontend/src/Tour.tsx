@@ -5,6 +5,11 @@ import Markdown from "./Markdown";
 
 const STATE_KEY: Record<string, Key> = { stale: "stale", orphan: "orphan", broken: "broken" };
 
+function stepLabel(graph: Graph, at: string): string {
+  if (at.startsWith("region:")) return graph.regions.find((r) => r.id === at)?.name ?? at.slice("region:".length);
+  return at.includes("#") ? at.split("#")[1] : (at.split("/").pop() ?? at);
+}
+
 export function TourMenu({ graph, start }: { graph: Graph; start: (i: number) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -21,7 +26,11 @@ export function TourMenu({ graph, start }: { graph: Graph; start: (i: number) =>
         <ul className="results">
           {graph.tours.map((tour, i) => (
             <li key={tour.id} onMouseDown={() => { setOpen(false); start(i); }}>
-              <span>{tour.title}{tour.state && <span className="badge warn">{t(STATE_KEY[tour.state])}</span>}</span>
+              <span>
+                {tour.mode === "architecture" && <span className="kind-pill arch">{t("archTour")}</span>}
+                {tour.title}
+                {tour.state && <span className="badge warn">{t(STATE_KEY[tour.state])}</span>}
+              </span>
               <span className="muted">{tour.steps.length} {t("steps")}{tour.summary ? ` · ${tour.summary}` : ""}</span>
             </li>
           ))}
@@ -31,7 +40,7 @@ export function TourMenu({ graph, start }: { graph: Graph; start: (i: number) =>
   );
 }
 
-export function TourBar({ tour, step, go, exit, openCard, paused }: { tour: Tour; step: number; go: (s: number) => void;
+export function TourBar({ graph, tour, step, go, exit, openCard, paused }: { graph: Graph; tour: Tour; step: number; go: (s: number) => void;
                                                           exit: () => void; openCard: (id: string) => void; paused: boolean }) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -44,10 +53,11 @@ export function TourBar({ tour, step, go, exit, openCard, paused }: { tour: Tour
     return () => window.removeEventListener("keydown", on);
   }, [tour, step, paused]);
   const s = tour.steps[step];
-  const where = s.at.includes("#") ? s.at.split("#")[1] : s.at.split("/").pop();
+  const where = stepLabel(graph, s.at);
   return (
     <div className="tour-bar">
       <div className="tour-head">
+        {tour.mode === "architecture" && <span className="kind-pill arch">{t("archTour")}</span>}
         <strong>{tour.title}</strong>
         <span className="muted mono">{step + 1} / {tour.steps.length}</span>
         <button className="close" onClick={exit} aria-label={t("exitTour")}>×</button>

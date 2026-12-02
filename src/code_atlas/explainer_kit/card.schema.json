@@ -37,6 +37,27 @@
       "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[\\w.-]{1,24}$"}
     },
+    "kind": {
+      "type": "string",
+      "enum": ["blueprint", "decision", "drilldown"],
+      "description": "Cognitive tier: blueprint (repo-level architecture & brief), decision (key design trade-off, 5–8 steps), or drilldown (on-demand implementation detail)."
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Global GPS metadata shown by the viewer so readers never lose sight of where a card sits in the whole system.",
+      "properties": {
+        "role": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Where this card sits in the architecture (e.g. Stage-1 视觉对齐 · 损失设计)."},
+        "problem": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The core constraint or pain point this design solves."},
+        "tradeoff": {"type": "string", "minLength": 1, "maxLength": 240, "description": "Chosen design vs rejected alternative and the cost accepted."},
+        "plumbing": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {"type": "string", "minLength": 1, "maxLength": 140},
+          "description": "Boilerplate/plumbing areas readers can treat as black boxes unless editing them."
+        }
+      }
+    },
     "language": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)?$", "description": "Language of the card text (matches .codemap/config.yaml)."},
     "anchor_hashes": {
       "type": "object",

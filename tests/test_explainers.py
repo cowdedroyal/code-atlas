@@ -386,3 +386,52 @@ def test_sync_kit_copies_text_as_lf_and_binary_verbatim(tmp_path, monkeypatch):
     assert kit.main() == 0
     (dest / "kit/logo.png").write_bytes(b"\x89PNG\n\x1a\n\x00")  # --check sees a corrupted binary
     assert kit.main() == 1
+
+
+def test_validate_card_checks_step_code_targets_and_site_exports_step_targets(tmp_path):
+    from code_atlas.explainer_kit.media import bake_card
+    from code_atlas.semantic.explainers import validate_card
+    repo = setup(tmp_path)
+
+    bad_dir = draft(tmp_path, cid="bad-code", page=SCENE_PAGE)
+    (bad_dir / "media" / "scenes").mkdir(parents=True)
+    (bad_dir / "media" / "scenes" / "flow.yaml").write_text(
+        """layout: flow
+nodes:
+  - {id: a, kind: box, text: greet}
+  - {id: b, kind: box, text: save}
+edges:
+  - {from: a, to: b}
+steps:
+  - {title: "s1", detail: "d1", focus: [a], code: {target: "nope/ghost.py", lines: [1, 5]}}
+  - {title: "s2", detail: "d2", focus: [b], code: {target: "app/models.py#User", lines: [900, 950]}}
+""",
+        "utf-8",
+    )
+    bake_card(bad_dir)
+    rep = validate_card(repo, bad_dir, browser=False)
+    assert not rep["ok"]
+    joined = "\n".join(rep["errors"])
+    assert "nope/ghost.py" in joined
+    assert "exceeds `app/models.py`" in joined
+
+    good_dir = draft(tmp_path, cid="good-code", page=SCENE_PAGE)
+    (good_dir / "media" / "scenes").mkdir(parents=True)
+    (good_dir / "media" / "scenes" / "flow.yaml").write_text(
+        """layout: flow
+nodes:
+  - {id: a, kind: box, text: greet}
+  - {id: b, kind: box, text: save}
+edges:
+  - {from: a, to: b}
+steps:
+  - {title: "s1", detail: "d1", focus: [a], code: {target: "app/models.py#User", lines: [1, 4], note: "Core class"}}
+  - {title: "s2", detail: "d2", focus: [b], code: {target: "app/models.py", lines: [1, 3]}}
+""",
+        "utf-8",
+    )
+    bake_card(good_dir)
+    assert apply_card(repo, good_dir, run="c2", browser=False)["ok"]
+    built = build_data(repo)
+    exp = next(x for x in built["graph"]["explainers"] if x["id"] == "good-code")
+    assert exp["step_targets"] == ["app/models.py#User", "app/models.py"]

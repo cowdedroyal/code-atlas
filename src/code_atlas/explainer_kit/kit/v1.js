@@ -14,6 +14,7 @@
   var inFrame = window.parent !== window;
   var legacy = false;             // an older stepper card: fixed px, light-only CSS
   var legacyRecalc = null;
+  var normalScale = null;
   function post(msg) { if (inFrame) window.parent.postMessage(msg, "*"); }
 
   var I18N = {
@@ -21,6 +22,10 @@
           play: "播放", pause: "暂停", frame: "帧", next: "下一步", prev: "上一步", sceneHint: "点一下，看下一步",
           cinema: "放映", cinemaHint: "连播并朗读每一帧", exitCinema: "退出放映", replay: "重播",
           resume: "继续", reading: "朗读中", paused: "已暂停", ended: "放映结束", voice: "音色",
+          prevEp: "上一集", nextEp: "下一集", epUnit: "集",
+          readStep: "朗读", readSpeaking: "朗读中", readArmed: "跟读中",
+          readStepHint: "朗读当前帧（手动切帧时自动跟读，不自动翻页）", readStopHint: "点击关闭朗读",
+          layoutSide: "◫ 侧栏", layoutStack: "⬓ 底栏", layoutHint: "切换侧栏 / 底栏讲解布局",
           connecting: "正在连接语音…", retryVoice: "重试语音",
           ttsFallback: "语音不可用，按文字节奏播放", ttsBlocked: "浏览器没有可用的语音，按文字节奏播放",
           missing: "这张图没有随卡片打包（重新运行 atlas-explainer pack）" },
@@ -28,6 +33,10 @@
           play: "Play", pause: "Pause", frame: "Frame", next: "Next step", prev: "Previous step", sceneHint: "Click to continue",
           cinema: "Play", cinemaHint: "Play every frame and read it aloud", exitCinema: "Exit", replay: "Replay",
           resume: "Resume", reading: "Reading", paused: "Paused", ended: "The end", voice: "Voice",
+          prevEp: "Prev ep", nextEp: "Next ep", epUnit: "ep",
+          readStep: "Read", readSpeaking: "Reading", readArmed: "Read on",
+          readStepHint: "Read this frame aloud (reads on manual step change, no auto-advance)", readStopHint: "Click to stop reading aloud",
+          layoutSide: "◫ Side", layoutStack: "⬓ Bottom", layoutHint: "Switch side / bottom layout",
           connecting: "Connecting voice…", retryVoice: "Retry voice",
           ttsFallback: "Speech is unavailable; using reading pace", ttsBlocked: "No voice is available; using reading pace",
           missing: "This picture was not packed into the card (re-run atlas-explainer pack)" }
@@ -44,10 +53,21 @@
   }
 
   /* ---- host messages ---------------------------------------------------- */
+  var hostNav = null;
   window.addEventListener("message", function (e) {
     var d = e.data;
     if (!d) return;
-    if (d.type === "atlas:cinema" && d.on === false && cinema) { exitCinema(); return; }
+    if (d.type === "atlas:nav") {
+      hostNav = { index: Number(d.index) || 0, total: Number(d.total) || 0, prev: d.prev || null, next: d.next || null };
+      updateCinemaNav();
+      return;
+    }
+    if (d.type === "atlas:cinema") {
+      if (d.on === false && cinema) exitCinema();
+      else if (d.on === true && !cinema) { var cf = stepperFrames() || sceneFrames(); if (cf) enterCinema(cf, true); }
+      return;
+    }
+    if (d.type === "atlas:go-step" && typeof d.step === "number") { var sf = sceneFrames(); if (sf) sf.go(d.step); return; }
     if (d.type !== "atlas:theme") return;
     // Compare the theme that is actually in effect: the first message normally repeats the OS theme, and a message
     // without a valid theme must not rebuild live views (or throw away the reader's zoom and pan).
@@ -58,7 +78,10 @@
       root.setAttribute("lang", d.lang);
       relabel();
     }
-    if (typeof d.scale === "number" && d.scale >= 0.5 && d.scale <= 3) root.style.setProperty("--ex-scale", String(legacy ? 1 : d.scale));
+    if (typeof d.scale === "number" && d.scale >= 0.5 && d.scale <= 3) {
+      normalScale = String(legacy ? 1 : d.scale);
+      if (!cinema) root.style.setProperty("--ex-scale", normalScale);
+    }
   });
 
   /* ---- <ex-table> : data sample with a mandatory provenance badge -------------- */
@@ -184,6 +207,7 @@
       launch.setAttribute("aria-label", t("cinema") + " — " + t("cinemaHint"));
       if (launch.lastElementChild) launch.lastElementChild.textContent = t("cinema");
     }
+    updateCinemaNav();
   }
 
   /* ---- baked media: <ex-anim> and <ex-chart> -------------------------------
@@ -362,18 +386,24 @@
                                   orient: "auto-start-reverse" });
     marker.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "ex-arrow-head" }));
     defs.appendChild(marker);
+    var markerOn = svgEl("marker", { id: uid + "-on", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6.5, markerHeight: 6.5,
+                                     orient: "auto-start-reverse" });
+    markerOn.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "ex-arrow-head is-on" }));
+    defs.appendChild(markerOn);
     svg.appendChild(defs);
     var gEdges = svgEl("g", { class: "ex-edges" });
     var gNodes = svgEl("g", { class: "ex-nodes" });
+    var gEdgeLabels = svgEl("g", { class: "ex-edge-labels" });
     svg.appendChild(gEdges);
     svg.appendChild(gNodes);
+    svg.appendChild(gEdgeLabels);
     stage.appendChild(svg);
     fig.appendChild(stage);
 
     var refs = {};
     scene.nodes.forEach(function (n) {
-      var g = svgEl("g", { class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
-      var shape = null, fill = null, sub = null, overlay = null, clip = null;
+      var g = svgEl("g", { "data-id": n.id, class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
+      var shape = null, fill = null, sub = null, overlay = null, clip = null, sep = null, rowsG = null, badgeG = null;
       var label = svgEl("text", { class: "ex-label", "dominant-baseline": "middle" });
       if (n.kind === "label") {
         label.setAttribute("text-anchor", "middle");
@@ -389,8 +419,6 @@
         g.appendChild(shape);
         g.appendChild(fill);
         g.appendChild(label);
-        // A second copy of the text, clipped to the filled part and painted in the background colour, so the caption
-        // reads over the fill (in every tone) and the dark copy underneath reads over the track when it is not filled.
         clip = svgEl("rect");
         var clipPath = svgEl("clipPath", { id: uid + "-fill-" + n.id });
         clipPath.appendChild(clip);
@@ -398,6 +426,14 @@
         overlay = svgEl("text", { class: "ex-label ex-on-fill", "dominant-baseline": "middle", "aria-hidden": "true" });
         overlay.setAttribute("clip-path", "url(#" + uid + "-fill-" + n.id + ")");
         g.appendChild(overlay);
+      } else if (n.kind === "record" || n.kind === "list") {
+        shape = svgEl("rect", { rx: 7, class: "ex-shape" });
+        sep = svgEl("line", { class: "ex-rec-sep" });
+        rowsG = svgEl("g", { class: "ex-rows" });
+        g.appendChild(shape);
+        g.appendChild(sep);
+        g.appendChild(label);
+        g.appendChild(rowsG);
       } else {
         shape = svgEl("rect", { rx: n.kind === "chip" ? 9 : 6, class: "ex-shape" });
         label.setAttribute("text-anchor", "middle");
@@ -407,14 +443,22 @@
       label.textContent = n.text || "";
       if (overlay) overlay.textContent = n.text || "";
       if (n.sub) {
-        sub = svgEl("text", { class: "ex-sub", "text-anchor": "middle", "dominant-baseline": "middle" });
+        sub = svgEl("text", { class: "ex-sub", "text-anchor": n.kind === "record" || n.kind === "list" ? "start" : "middle", "dominant-baseline": "middle" });
         sub.textContent = n.sub;
         g.appendChild(sub);
       }
+      if (n.kind !== "label" && n.kind !== "dot") {
+        badgeG = svgEl("g", { class: "ex-node-badge is-hidden" });
+        g.appendChild(badgeG);
+      }
       gNodes.appendChild(g);
-      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip };
+      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip, sep: sep, rowsG: rowsG, badgeG: badgeG };
       layout(refs[n.id], n.size[0], n.size[1]);
     });
+
+    function headerH(r) {
+      return (r.node.kind === "record" || r.node.kind === "list") ? (r.sub && r.sub.style.display !== "none" ? 44 : 30) : 0;
+    }
 
     /* Place a node for a given size. The group's transform carries `at`, so everything here is in its own frame. */
     function layout(r, w, h) {
@@ -428,6 +472,7 @@
         r.shape.setAttribute("y", at[1]);
         r.shape.setAttribute("width", Math.max(2, w));
         r.shape.setAttribute("height", Math.max(2, h));
+        if (r.node.kind === "chip") r.shape.setAttribute("rx", Math.round(Math.max(10, h / 2)));
       }
       if (r.fill) {
         r.fill.setAttribute("x", at[0]);
@@ -447,16 +492,78 @@
           r.clip.setAttribute("y", at[1]);
           r.clip.setAttribute("height", Math.max(2, h));
         }
+      } else if (r.node.kind === "record" || r.node.kind === "list") {
+        var hh = headerH(r);
+        r.label.setAttribute("x", at[0] + 10);
+        r.label.setAttribute("y", at[1] + 15);
+        if (r.sub) { r.sub.setAttribute("x", at[0] + 10); r.sub.setAttribute("y", at[1] + 32); }
+        if (r.sep) {
+          r.sep.setAttribute("x1", at[0]); r.sep.setAttribute("x2", at[0] + w);
+          r.sep.setAttribute("y1", at[1] + hh - 1); r.sep.setAttribute("y2", at[1] + hh - 1);
+        }
       } else {
         r.label.setAttribute("x", at[0] + w / 2);
         r.label.setAttribute("y", r.sub ? cy - 5 : cy);
-      }
-      if (r.sub) {
-        r.sub.setAttribute("x", at[0] + w / 2);
-        r.sub.setAttribute("y", cy + 9);
+        if (r.sub) {
+          r.sub.setAttribute("x", at[0] + w / 2);
+          r.sub.setAttribute("y", cy + 9);
+        }
       }
       r.w = w;
       r.h = h;
+    }
+
+    function paintRows(r, rows) {
+      if (!r.rowsG) return;
+      r.rowsG.textContent = "";
+      var x = r.node.at[0], ry = r.node.at[1] + headerH(r) + 5, w = r.w;
+      (rows || []).forEach(function (row) {
+        var tn = row.tone || "default";
+        var lines = (row.lines && row.lines.length) ? row.lines : [row.v || ""];
+        var stacked = !!row.stacked || (row.k && lines.length > 1);
+        var rh = row.k ? (stacked ? 16 + lines.length * 15 + 8 : 26) : (lines.length * 15 + 10);
+        r.rowsG.appendChild(svgEl("rect", { x: x + 6, y: ry, width: Math.max(4, w - 12), height: rh, rx: 4, class: "ex-row-bg rt-" + tn }));
+        if (row.k && !stacked) {
+          var tk = svgEl("text", { x: x + 12, y: ry + rh / 2, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
+          tk.textContent = row.k;
+          r.rowsG.appendChild(tk);
+          var tv = svgEl("text", { x: x + w - 12, y: ry + rh / 2, "text-anchor": "end", class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+          tv.textContent = lines[0];
+          r.rowsG.appendChild(tv);
+        } else if (row.k && stacked) {
+          var tks = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
+          tks.textContent = row.k;
+          r.rowsG.appendChild(tks);
+          lines.forEach(function (ln, li) {
+            var tvl = svgEl("text", { x: x + 12, y: ry + 26 + li * 15, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+            tvl.textContent = ln;
+            r.rowsG.appendChild(tvl);
+          });
+        } else {
+          lines.forEach(function (ln, li) {
+            var ti = svgEl("text", { x: x + 12, y: ry + 12 + li * 15, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+            ti.textContent = ln;
+            r.rowsG.appendChild(ti);
+          });
+        }
+        ry += rh + 4;
+      });
+    }
+
+    function paintBadge(r, b) {
+      if (!r.badgeG) return;
+      r.badgeG.textContent = "";
+      if (!b || !b.text) { r.badgeG.setAttribute("class", "ex-node-badge is-hidden"); return; }
+      var tn = b.tone || "accent";
+      r.badgeG.setAttribute("class", "ex-node-badge bt-" + tn);
+      var units = 0;
+      for (var i = 0; i < b.text.length; i++) units += b.text.charCodeAt(i) > 127 ? 1.9 : 1;
+      var bw = Math.max(44, Math.round(units * 6.8 + 16)), bh = 18;
+      var bx = r.node.at[0] + r.w - bw - 6, by = r.node.at[1] - 9;
+      r.badgeG.appendChild(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, class: "ex-badge-pill bt-" + tn }));
+      var bt = svgEl("text", { x: bx + bw / 2, y: by + bh / 2 + 0.5, "text-anchor": "middle", "dominant-baseline": "middle", class: "ex-badge-txt bt-" + tn });
+      bt.textContent = b.text;
+      r.badgeG.appendChild(bt);
     }
 
     /* An edge end is either a node id or a point, so a bracket or a leader line can sit anywhere. */
@@ -466,23 +573,33 @@
     }
 
     function borderPoint(box, toward) {
-      var x = box.at[0], y = box.at[1], w = box.size[0], h = box.size[1], cy = y + h / 2;
+      var x = box.at[0], y = box.at[1], w = box.size[0], h = box.size[1], cx = x + w / 2, cy = y + h / 2;
       if (!w && !h) return [x, y];
-      if (toward[0] >= x + w) return [x + w, cy];
-      if (toward[0] <= x) return [x, cy];
-      return [x + w / 2, toward[1] >= cy ? y + h : y];
+      var dx = toward[0] - cx, dy = toward[1] - cy;
+      if (!dx && !dy) return [cx, cy];
+      var sx = dx ? (w / 2) / Math.abs(dx) : 1e9, sy = dy ? (h / 2) / Math.abs(dy) : 1e9;
+      var t = Math.min(sx, sy);
+      return [cx + dx * t, cy + dy * t];
     }
 
-    var edges = scene.edges.map(function (e) {
-      var path = svgEl("path", { class: "ex-edge" + (e.dashed ? " ex-dashed" : ""), "marker-end": "url(#" + uid + ")" });
+    var edges = scene.edges.map(function (e, idx) {
+      var path = svgEl("path", {
+        "data-from": typeof e.from === "string" ? e.from : "",
+        "data-to": typeof e.to === "string" ? e.to : "",
+        class: "ex-edge" + (e.dashed ? " ex-dashed" : ""), "marker-end": "url(#" + uid + ")"
+      });
       gEdges.appendChild(path);
-      var label = null;
+      var labelG = null, labelBg = null, label = null;
       if (e.label) {
+        labelG = svgEl("g", { class: "ex-elabel-g" });
+        labelBg = svgEl("rect", { rx: 8, class: "ex-elabel-bg" });
         label = svgEl("text", { class: "ex-edge-label", "text-anchor": "middle", "dominant-baseline": "middle" });
         label.textContent = e.label;
-        gEdges.appendChild(label);
+        labelG.appendChild(labelBg);
+        labelG.appendChild(label);
+        gEdgeLabels.appendChild(labelG);
       }
-      return { edge: e, path: path, label: label };
+      return { idx: idx, edge: e, path: path, labelG: labelG, labelBg: labelBg, label: label };
     });
 
     // A node nobody shows or hides is scaffolding: visible from the first step.
@@ -492,7 +609,7 @@
       (s.hide || []).forEach(function (id) { mentioned[id] = 1; });
     });
     function stateAt(k) {
-      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, focus: null };
+      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, rows: {}, badge: {}, focus: null, activeEdges: null };
       scene.nodes.forEach(function (n) {
         st.visible[n.id] = !mentioned[n.id];
         st.at[n.id] = n.at.slice();
@@ -501,6 +618,8 @@
         st.sub[n.id] = n.sub;
         st.value[n.id] = n.value;
         st.tone[n.id] = n.tone;
+        if (n.rows) st.rows[n.id] = n.rows;
+        if (n.badge) st.badge[n.id] = n.badge;
       });
       for (var i = 0; i <= k; i++) {
         var s = scene.steps[i];
@@ -512,7 +631,16 @@
         Object.keys(s.sub || {}).forEach(function (id) { st.sub[id] = s.sub[id]; });
         Object.keys(s.value || {}).forEach(function (id) { st.value[id] = s.value[id]; });
         Object.keys(s.tone || {}).forEach(function (id) { st.tone[id] = s.tone[id]; });
-        if (s.focus !== null && s.focus !== undefined) st.focus = s.focus.length ? s.focus : null;
+        Object.keys(s.rows || {}).forEach(function (id) { st.rows[id] = s.rows[id]; });
+        Object.keys(s.badge || {}).forEach(function (id) { st.badge[id] = s.badge[id]; });
+        if (s.focus !== null && s.focus !== undefined) {
+          st.focus = s.focus.length ? s.focus.slice() : null;
+        } else if (i === k && st.focus) {
+          var touched = [].concat(s.show || [], Object.keys(s.move || {}), Object.keys(s.rows || {}),
+                                  Object.keys(s.text || {}), Object.keys(s.sub || {}), Object.keys(s.tone || {}), Object.keys(s.badge || {}));
+          touched.forEach(function (id) { if (st.visible[id] && st.focus.indexOf(id) < 0) st.focus.push(id); });
+        }
+        st.activeEdges = (i === k && Array.isArray(s.active_edges)) ? s.active_edges : null;
       }
       return st;
     }
@@ -526,6 +654,8 @@
     prev.type = "button";
     var next = el("button", "ex-next", t("next"));
     next.type = "button";
+    var readBtn = el("button", "ex-read");
+    readBtn.type = "button";
     var count = el("span", "ex-count");
     var dots = el("div", "ex-scene-dots");
     var dotEls = scene.steps.map(function (s, i) {
@@ -540,6 +670,7 @@
     bar.appendChild(prev);
     bar.appendChild(dots);
     bar.appendChild(next);
+    bar.appendChild(readBtn);
     bar.appendChild(count);
     fig.appendChild(cap);
     fig.appendChild(bar);
@@ -547,14 +678,85 @@
     renderBadge(node);
 
     var current = 0;
+    function syncReadBtn() {
+      var on = inlineSpeech.on && inlineSpeech.frames === node.__scene;
+      var speaking = on && inlineSpeech.speaking;
+      readBtn.textContent = "🔊 " + t(speaking ? "readSpeaking" : on ? "readArmed" : "readStep");
+      readBtn.className = "ex-read" + (on ? " is-on" : "") + (speaking ? " is-speaking" : "");
+      readBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      readBtn.title = t(on ? "readStopHint" : "readStepHint");
+    }
+    readBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (inlineSpeech.on && inlineSpeech.frames === node.__scene) {
+        stopInlineSpeech();
+      } else {
+        stopInlineSpeech();
+        inlineSpeech.on = true;
+        inlineSpeech.frames = node.__scene;
+        inlineSpeech.syncBtn = syncReadBtn;
+        syncReadBtn();
+        whenVoices(function () {
+          if (inlineSpeech.on && inlineSpeech.frames === node.__scene && !cinema) {
+            speakInlineFrame(node.__scene, current);
+          }
+        });
+      }
+    });
     function show(k) {
       current = Math.max(0, Math.min(scene.steps.length - 1, k));
       var st = stateAt(current);
+      // Sync focused boxes and active edges together so an active edge never connects to an unlit box,
+      // and connected focused boxes never leave a stranded dead edge between them.
+      var visEdges = edges.filter(function (e) {
+        return (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
+               (typeof e.edge.to === "object" || st.visible[e.edge.to]);
+      });
+      var origFocus = null;
+      if (st.focus && st.focus.length) {
+        origFocus = {};
+        st.focus.forEach(function (id) { if (st.visible[id]) origFocus[id] = 1; });
+      }
+      var activeSet = {};
+      if (st.activeEdges !== null) {
+        st.activeEdges.forEach(function (idx) { activeSet[idx] = 1; });
+        if (origFocus && st.activeEdges.length > 0) {
+          var deg = {};
+          visEdges.forEach(function (e) {
+            if (activeSet[e.idx]) { deg[e.edge.from] = 1; deg[e.edge.to] = 1; }
+          });
+          visEdges.forEach(function (e) {
+            if (!e.edge.dashed && origFocus[e.edge.from] && origFocus[e.edge.to] && (!deg[e.edge.from] || !deg[e.edge.to])) {
+              activeSet[e.idx] = 1;
+              deg[e.edge.from] = 1;
+              deg[e.edge.to] = 1;
+            }
+          });
+        }
+      } else if (origFocus) {
+        visEdges.forEach(function (e) {
+          if (origFocus[e.edge.from] && origFocus[e.edge.to]) activeSet[e.idx] = 1;
+        });
+      } else {
+        visEdges.forEach(function (e) { activeSet[e.idx] = 1; });
+      }
+      var hasSpot = !!(origFocus || (st.activeEdges && st.activeEdges.length));
+      var focusSet = hasSpot ? {} : null;
+      if (focusSet) {
+        if (origFocus) Object.keys(origFocus).forEach(function (id) { focusSet[id] = 1; });
+        visEdges.forEach(function (e) {
+          if (activeSet[e.idx]) {
+            if (typeof e.edge.from === "string") focusSet[e.edge.from] = 1;
+            if (typeof e.edge.to === "string") focusSet[e.edge.to] = 1;
+          }
+        });
+      }
       scene.nodes.forEach(function (n) {
         var r = refs[n.id], at = st.at[n.id], visible = st.visible[n.id];
-        var dim = visible && st.focus && st.focus.indexOf(n.id) < 0;
+        var isFoc = visible && focusSet && !!focusSet[n.id];
+        var dim = visible && focusSet && !focusSet[n.id];
         r.g.setAttribute("class", "ex-node k-" + n.kind + " t-" + st.tone[n.id] + (n.dashed ? " is-dashed" : "") +
-                                  (visible ? "" : " is-hidden") + (dim ? " is-dim" : ""));
+                                  (visible ? "" : " is-hidden") + (isFoc ? " is-focus" : "") + (dim ? " is-dim" : ""));
         r.g.style.transform = "translate(" + (at[0] - n.at[0]) + "px," + (at[1] - n.at[1]) + "px)";
         layout(r, st.size[n.id][0], st.size[n.id][1]);
         if (r.label.textContent !== st.text[n.id]) r.label.textContent = st.text[n.id];
@@ -570,20 +772,90 @@
           r.fill.setAttribute("width", width);
           if (r.clip) r.clip.setAttribute("width", width);
         }
+        if (r.rowsG) paintRows(r, st.rows[n.id]);
+        if (r.badgeG) paintBadge(r, st.badge[n.id]);
       });
+      var placedPills = [];
+      var nodeRects = [];
+      scene.nodes.forEach(function (n) {
+        if (!st.visible[n.id] || n.kind === "label") return;
+        var s = st.size[n.id], a = st.at[n.id];
+        if (s[0] > 2 && s[1] > 2) nodeRects.push({ x: a[0] + s[0] / 2, y: a[1] + s[1] / 2, w: s[0], h: s[1] });
+      });
+      function pillPenalty(cx, cy, pw, ph) {
+        var pen = 0, i, o, ox, oy;
+        for (i = 0; i < placedPills.length; i++) {
+          o = placedPills[i];
+          ox = (pw + o.w) / 2 + 4 - Math.abs(cx - o.x);
+          oy = (ph + o.h) / 2 + 3 - Math.abs(cy - o.y);
+          if (ox > 0 && oy > 0) pen += ox * oy * 2;
+        }
+        for (i = 0; i < nodeRects.length; i++) {
+          o = nodeRects[i];
+          ox = (pw + o.w) / 2 + 5 - Math.abs(cx - o.x);
+          oy = (ph + o.h) / 2 + 5 - Math.abs(cy - o.y);
+          if (ox > 0 && oy > 0) pen += ox * oy;
+        }
+        return pen;
+      }
       edges.forEach(function (e) {
         var a = endBox(e.edge.from, st), b = endBox(e.edge.to, st);
         var ca = [a.at[0] + a.size[0] / 2, a.at[1] + a.size[1] / 2];
         var cb = [b.at[0] + b.size[0] / 2, b.at[1] + b.size[1] / 2];
-        var p1 = borderPoint(a, cb), p2 = borderPoint(b, ca);
+        var dx = cb[0] - ca[0], dy = cb[1] - ca[1], dist = Math.hypot(dx, dy) || 1;
+        var bend = Number(e.edge.bend || 0);
+        var ctrl = [(ca[0] + cb[0]) / 2 - (dy / dist) * bend, (ca[1] + cb[1]) / 2 + (dx / dist) * bend];
+        var p1 = borderPoint(a, bend ? ctrl : cb), p2 = borderPoint(b, bend ? ctrl : ca);
         var visible = (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
                       (typeof e.edge.to === "object" || st.visible[e.edge.to]);
-        e.path.setAttribute("d", "M " + p1[0] + " " + p1[1] + " L " + p2[0] + " " + p2[1]);
-        e.path.setAttribute("class", "ex-edge" + (e.edge.dashed ? " ex-dashed" : "") + (visible ? "" : " is-hidden"));
-        if (e.label) {
-          e.label.setAttribute("x", (p1[0] + p2[0]) / 2);
-          e.label.setAttribute("y", (p1[1] + p2[1]) / 2 - 5);
-          e.label.setAttribute("class", "ex-edge-label" + (visible ? "" : " is-hidden"));
+        var active = visible && !!activeSet[e.idx];
+        var d = bend ? ("M " + p1[0] + " " + p1[1] + " Q " + ctrl[0] + " " + ctrl[1] + " " + p2[0] + " " + p2[1])
+                     : ("M " + p1[0] + " " + p1[1] + " L " + p2[0] + " " + p2[1]);
+        e.path.setAttribute("d", d);
+        e.path.setAttribute("marker-end", "url(#" + uid + (active && hasSpot ? "-on" : "") + ")");
+        e.path.setAttribute("class", "ex-edge" + (e.edge.dashed ? " ex-dashed" : "") +
+                            (visible ? (active ? (hasSpot ? " is-active" : "") : " is-dim") : " is-hidden"));
+        if (e.labelG) {
+          var showLab = visible && active;
+          e.labelG.setAttribute("class", "ex-elabel-g" + (showLab ? (hasSpot ? " is-active" : "") : " is-hidden"));
+          if (showLab) {
+            var lns = (e.edge.lines && e.edge.lines.length) ? e.edge.lines : [e.edge.label || ""];
+            var maxU = 0;
+            lns.forEach(function (ln) {
+              var u = 0;
+              for (var ci = 0; ci < ln.length; ci++) u += ln.charCodeAt(ci) > 127 ? 1.95 : 1;
+              if (u > maxU) maxU = u;
+            });
+            var pw = Math.min(W - 16, Math.max(40, Math.round(maxU * 6.4 + 16))), ph = lns.length * 14 + 6;
+            var ts = [0.5, 0.38, 0.62, 0.28, 0.72], offs = [[0, 0], [0, -22], [0, 22], [-26, 0], [26, 0], [0, -40], [0, 40]];
+            var bestX = (p1[0] + p2[0]) / 2, bestY = (p1[1] + p2[1]) / 2, bestPen = 1e12;
+            outer: for (var oi = 0; oi < offs.length; oi++) {
+              for (var ti = 0; ti < ts.length; ti++) {
+                var t = ts[ti], u = 1 - t;
+                var cx = (bend ? (u * u * p1[0] + 2 * u * t * ctrl[0] + t * t * p2[0]) : (p1[0] * u + p2[0] * t)) + offs[oi][0];
+                var cy = (bend ? (u * u * p1[1] + 2 * u * t * ctrl[1] + t * t * p2[1]) : (p1[1] * u + p2[1] * t)) + offs[oi][1];
+                cx = Math.max(pw / 2 + 6, Math.min(W - pw / 2 - 6, cx));
+                cy = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, cy));
+                var pen = pillPenalty(cx, cy, pw, ph);
+                if (pen < bestPen) { bestPen = pen; bestX = cx; bestY = cy; }
+                if (pen === 0) break outer;
+              }
+            }
+            var lx = bestX, ly = bestY;
+            placedPills.push({ x: lx, y: ly, w: pw, h: ph });
+            e.labelBg.setAttribute("x", lx - pw / 2);
+            e.labelBg.setAttribute("y", ly - ph / 2);
+            e.labelBg.setAttribute("width", pw);
+            e.labelBg.setAttribute("height", ph);
+            e.label.textContent = "";
+            e.label.setAttribute("x", lx);
+            e.label.setAttribute("y", ly - (lns.length - 1) * 7 + 0.5);
+            lns.forEach(function (ln, li) {
+              var ts = svgEl("tspan", { x: lx, dy: li === 0 ? "0" : "14" });
+              ts.textContent = ln;
+              e.label.appendChild(ts);
+            });
+          }
         }
       });
       var step = scene.steps[current];
@@ -597,6 +869,10 @@
         d.className = "ex-dot" + (i === current ? " is-on" : i < current ? " is-done" : "");
       });
       fig.setAttribute("data-step", String(current + 1));
+      post({ type: "atlas:step", step: current, total: scene.steps.length, title: step.title || "", code: step.code || null });
+      if (!inCinema() && inlineSpeech.on && inlineSpeech.frames === node.__scene) {
+        speakInlineFrame(node.__scene, current);
+      }
     }
     function inCinema() { return !!(fig.closest && fig.closest(".ex-cinema")); }
     prev.addEventListener("click", function (e) { e.stopPropagation(); show(current - 1); });
@@ -608,13 +884,13 @@
       if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); show(current + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); show(current - 1); }
     });
-    show(0);
     node.__scene = {
       el: node,
       count: scene.steps.length,
       go: show,
       relabel: function () {       // the button and the hint are the only scene strings built from t()
         next.textContent = t("next");
+        syncReadBtn();
         capDetail.textContent = scene.steps[current].detail || (current === 0 ? t("sceneHint") : "");
       },
       text: function (i) {
@@ -622,6 +898,8 @@
         return { title: st.title || "", detail: st.detail || "" };
       }
     };
+    syncReadBtn();
+    show(0);
   }
 
 
@@ -740,6 +1018,67 @@
    * no voice (or refuses to speak), a reading-pace timer keeps the screening running instead of stalling. */
   var cinema = null;
   var speech = typeof window.speechSynthesis !== "undefined" ? window.speechSynthesis : null;
+  var inlineSpeech = { on: false, speaking: false, token: 0, audio: null, frames: null, syncBtn: null };
+
+  function stopInlineAudio() {
+    inlineSpeech.token++;
+    inlineSpeech.speaking = false;
+    if (inlineSpeech.audio) {
+      var a = inlineSpeech.audio;
+      inlineSpeech.audio = null;
+      try { a.onended = null; a.onerror = null; a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+    }
+    if (speech && !cinema) {
+      try { if (speech.speaking || speech.pending || speech.paused) { speech.cancel(); speech.resume(); } } catch (e) {}
+    }
+    if (inlineSpeech.syncBtn) inlineSpeech.syncBtn();
+  }
+
+  function stopInlineSpeech() {
+    inlineSpeech.on = false;
+    stopInlineAudio();
+  }
+
+  function speakInlineFrame(frames, idx) {
+    if (!inlineSpeech.on || cinema || !frames) return;
+    stopInlineAudio();
+    var token = ++inlineSpeech.token;
+    var text = frames.text(idx);
+    var sentence = clean([text && text.title, text && text.detail].filter(Boolean).join("。"));
+    if (!sentence) return;
+    function finish() {
+      if (inlineSpeech.token !== token) return;
+      inlineSpeech.speaking = false;
+      if (inlineSpeech.syncBtn) inlineSpeech.syncBtn();
+    }
+    var n = narrationFor();
+    var track = n && n.frames ? n.frames[idx] : null;
+    var live = cinemaVoice || voiceFor(root.getAttribute("lang"));
+    if (track && track.audio && !(live && isNatural(live))) {
+      var a = new Audio(track.audio);
+      inlineSpeech.audio = a;
+      a.onplay = function () { if (inlineSpeech.token === token) { inlineSpeech.speaking = true; if (inlineSpeech.syncBtn) inlineSpeech.syncBtn(); } };
+      a.onended = finish;
+      a.onerror = finish;
+      var p = a.play();
+      if (p && typeof p.catch === "function") p.catch(finish);
+      return;
+    }
+    if (!speech) return;
+    var u = new window.SpeechSynthesisUtterance(sentence);
+    u.lang = root.getAttribute("lang") || "zh-CN";
+    if (live) { u.voice = live; cinemaVoice = live; }
+    u.rate = 1;
+    u.pitch = 1;
+    u.onstart = function () { if (inlineSpeech.token === token) { inlineSpeech.speaking = true; if (inlineSpeech.syncBtn) inlineSpeech.syncBtn(); } };
+    u.onend = finish;
+    u.onerror = finish;
+    try {
+      speech.resume();
+      if (speech.speaking || speech.pending) speech.cancel();
+      speech.speak(u);
+    } catch (e) { finish(); }
+  }
 
   function clampIndex(i, n) { return Math.max(0, Math.min(n - 1, i)); }
   function clean(s) { return (s || "").replace(/\s+/g, " ").trim(); }
@@ -866,6 +1205,9 @@
     var shell = el("div", "ex-cinema-shell");
     var head = el("header", "ex-cinema-head");
     var h = el("h2", "ex-cinema-title", title);
+    var layoutBtn = el("button", "ex-cinema-layout", t("layoutSide"));
+    layoutBtn.type = "button";
+    layoutBtn.title = t("layoutHint");
     var count = el("div", "ex-cinema-count");
     count.setAttribute("aria-live", "off");
     var exit = el("button", "ex-cinema-exit", "×");
@@ -873,12 +1215,27 @@
     exit.setAttribute("aria-label", t("exitCinema"));
     head.appendChild(el("div", "ex-cinema-kicker", t("cinema")));
     head.appendChild(h);
+    head.appendChild(layoutBtn);
     head.appendChild(count);
     head.appendChild(exit);
 
+    var body = el("div", "ex-cinema-body");
     var main = el("div", "ex-cinema-main");
     var stage = el("div", "ex-cinema-stage");
     main.appendChild(stage);
+
+    var aside = el("aside", "ex-cinema-aside");
+    var stepsEl = el("div", "ex-cinema-steps");
+    var stepBtns = [];
+    for (var si = 0; si < frames.count; si++) {
+      var sb = el("button", "ex-cinema-step", String(si + 1));
+      sb.type = "button";
+      var stxt = frames.text(si);
+      sb.title = (stxt && stxt.title) || (t("frame") + " " + (si + 1));
+      sb.setAttribute("aria-label", (si + 1) + ". " + sb.title);
+      stepBtns.push(sb);
+      stepsEl.appendChild(sb);
+    }
 
     var cap = el("div", "ex-cinema-caption");
     cap.setAttribute("aria-live", "polite");
@@ -887,40 +1244,103 @@
     cap.appendChild(capS);
 
     var bar = el("footer", "ex-cinema-bar");
+    var track = el("div", "ex-cinema-track");
+    var fill = el("i");
+    track.appendChild(fill);
+    var controls = el("div", "ex-cinema-controls");
     var prev = el("button", "ex-cinema-prev", "←");
     prev.type = "button";
     prev.setAttribute("aria-label", t("prev"));
+    prev.title = t("prev");
     var toggle = el("button", "ex-cinema-toggle");
     toggle.type = "button";
     var next = el("button", "ex-cinema-next", "→");
     next.type = "button";
     next.setAttribute("aria-label", t("next"));
+    next.title = t("next");
+    controls.appendChild(prev);
+    controls.appendChild(toggle);
+    controls.appendChild(next);
+
+    var epNav = el("div", "ex-cinema-ep-nav");
+    epNav.style.display = "none";
+    var prevEp = el("button", "ex-cinema-ep-btn ex-cinema-ep-prev", "⏮ " + t("prevEp"));
+    prevEp.type = "button";
+    var epCount = el("span", "ex-cinema-ep-count");
+    var nextEp = el("button", "ex-cinema-ep-btn ex-cinema-ep-next", t("nextEp") + " ⏭");
+    nextEp.type = "button";
+    epNav.appendChild(prevEp);
+    epNav.appendChild(epCount);
+    epNav.appendChild(nextEp);
+
+    var meta = el("div", "ex-cinema-meta");
     var voice = el("select", "ex-cinema-voice");
     voice.setAttribute("aria-label", t("voice"));
     voice.title = t("voice");
-    var track = el("div", "ex-cinema-track");
-    var fill = el("i");
-    track.appendChild(fill);
     var status = el("div", "ex-cinema-status");
     status.setAttribute("aria-live", "polite");
     var retry = el("button", "ex-cinema-retry", t("retryVoice"));
     retry.type = "button";
     retry.style.display = "none";
-    bar.appendChild(prev);
-    bar.appendChild(toggle);
-    bar.appendChild(next);
-    bar.appendChild(voice);
+    meta.appendChild(voice);
+    meta.appendChild(status);
+    meta.appendChild(retry);
+
     bar.appendChild(track);
-    bar.appendChild(status);
-    bar.appendChild(retry);
+    bar.appendChild(controls);
+    bar.appendChild(epNav);
+    bar.appendChild(meta);
+
+    aside.appendChild(stepsEl);
+    aside.appendChild(cap);
+    aside.appendChild(bar);
+    body.appendChild(main);
+    body.appendChild(aside);
 
     shell.appendChild(head);
-    shell.appendChild(main);
-    shell.appendChild(cap);
-    shell.appendChild(bar);
+    shell.appendChild(body);
     rootEl.appendChild(shell);
-    return { root: rootEl, stage: stage, count: count, exit: exit, capB: capB, capS: capS,
-             prev: prev, toggle: toggle, next: next, voice: voice, fill: fill, status: status, retry: retry };
+    return { root: rootEl, stage: stage, layoutBtn: layoutBtn, count: count, exit: exit, stepBtns: stepBtns,
+             cap: cap, capB: capB, capS: capS, prev: prev, toggle: toggle, next: next,
+             epNav: epNav, prevEp: prevEp, epCount: epCount, nextEp: nextEp,
+             voice: voice, fill: fill, status: status, retry: retry };
+  }
+
+  function updateCinemaNav() {
+    if (!cinema || !cinema.ui || !cinema.ui.epNav) return;
+    var ui = cinema.ui;
+    if (!hostNav || hostNav.total < 2) { ui.epNav.style.display = "none"; return; }
+    ui.epNav.style.display = "";
+    ui.prevEp.textContent = "⏮ " + t("prevEp");
+    ui.nextEp.textContent = t("nextEp") + " ⏭";
+    ui.prevEp.disabled = !hostNav.prev;
+    ui.prevEp.title = hostNav.prev ? hostNav.prev.title : "";
+    ui.nextEp.disabled = !hostNav.next;
+    ui.nextEp.title = hostNav.next ? hostNav.next.title : "";
+    ui.nextEp.classList.toggle("is-highlight", !!(cinema.finished && hostNav.next));
+    ui.epCount.textContent = (hostNav.index + 1) + " / " + hostNav.total + " " + t("epUnit");
+  }
+
+  function applyCinemaLayout() {
+    if (!cinema) return;
+    var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+    var mode = cinema.layoutMode;
+    if (!mode) {
+      if (vw < 960 || vw < vh * 1.05) {
+        mode = "stack";
+      } else {
+        var svg = cinema.ui.stage.querySelector("svg");
+        var vb = svg && svg.viewBox && svg.viewBox.baseVal;
+        var sw = (vb && vb.width) || 960, sh = (vb && vb.height) || 640;
+        var sidePanel = Math.max(340, Math.min(460, vw * 0.28));
+        var sSide = Math.min(Math.max(200, vw - sidePanel - 96) / sw, Math.max(200, vh - 108) / sh);
+        var sStack = Math.min(Math.max(200, vw - 72) / sw, Math.max(160, vh - 270) / sh);
+        mode = sSide >= sStack * 0.88 ? "side" : "stack";
+      }
+    }
+    var isStack = mode === "stack";
+    cinema.ui.root.classList.toggle("is-stack", isStack);
+    cinema.ui.layoutBtn.textContent = isStack ? t("layoutStack") : t("layoutSide");
   }
 
   function fillVoiceSelect(select, chosen) {
@@ -940,8 +1360,9 @@
     });
   }
 
-  function enterCinema(frames) {
+  function enterCinema(frames, fromHost) {
     if (cinema) return;
+    stopInlineSpeech();
     var fig = frames.el;
     var placeholder = document.createComment("atlas-cinema");
     fig.parentNode.insertBefore(placeholder, fig);
@@ -952,13 +1373,39 @@
     ui.stage.appendChild(fig);
     document.body.appendChild(ui.root);
     document.body.classList.add("ex-cinema-on");
-    cinema = { frames: frames, fig: fig, placeholder: placeholder, ui: ui,
+    root.style.setProperty("--ex-scale", "1");
+    var onResize = function () { applyCinemaLayout(); };
+    cinema = { frames: frames, fig: fig, placeholder: placeholder, ui: ui, layoutMode: null, onResize: onResize,
                index: 0, playing: false, finished: false, token: 0,
                timer: 0, watch: 0, broken: false, liveFailures: 0, speechDelay: 0, voice: cinemaVoice, live: false, audio: null };
+    window.addEventListener("resize", onResize);
+    applyCinemaLayout();
+    ui.layoutBtn.addEventListener("click", function () {
+      if (!cinema) return;
+      cinema.layoutMode = cinema.ui.root.classList.contains("is-stack") ? "side" : "stack";
+      applyCinemaLayout();
+    });
+    ui.stepBtns.forEach(function (btn, idx) {
+      btn.addEventListener("click", function () {
+        if (!cinema) return;
+        cinema.finished = false;
+        cinema.broken = false;
+        cinema.liveFailures = 0;
+        cinema.ui.retry.style.display = "none";
+        showFrame(idx);
+        if (!cinema.playing) updateToggle();
+      });
+    });
     ui.exit.addEventListener("click", exitCinema);
     ui.toggle.addEventListener("click", function () { if (cinema) { if (cinema.playing) pauseCinema(); else playCinema(); } });
     ui.prev.addEventListener("click", function () { jumpCinema(-1); });
     ui.next.addEventListener("click", function () { jumpCinema(1); });
+    ui.prevEp.addEventListener("click", function () {
+      if (hostNav && hostNav.prev) { stopSpeech(); stopInlineSpeech(); post({ type: "atlas:nav-card", id: hostNav.prev.id }); }
+    });
+    ui.nextEp.addEventListener("click", function () {
+      if (hostNav && hostNav.next) { stopSpeech(); stopInlineSpeech(); post({ type: "atlas:nav-card", id: hostNav.next.id }); }
+    });
     ui.retry.addEventListener("click", retryVoice);
     ui.voice.addEventListener("change", function () {
       if (!cinema) return;
@@ -969,6 +1416,7 @@
       }
       if (!picked) return;
       cinema.voice = picked;
+      cinemaVoice = picked;
       cinema.live = true;
       cinema.broken = false;
       cinema.liveFailures = 0;
@@ -981,9 +1429,10 @@
     });
     showFrame(0);
     updateToggle();
+    updateCinemaNav();
     ui.status.textContent = t("cinemaHint");
     fillVoiceSelect(ui.voice, cinema.voice);
-    post({ type: "atlas:cinema", action: "enter" });
+    if (!fromHost) post({ type: "atlas:cinema", action: "enter" });
     whenVoices(function () {
       if (!cinema) return;
       if (!cinema.voice) cinema.voice = voiceFor(root.getAttribute("lang"));
@@ -996,10 +1445,13 @@
     if (!cinema) return;
     var c = cinema;
     stopSpeech();
+    if (c.onResize) window.removeEventListener("resize", c.onResize);
     c.fig.classList.remove("ex-cinema-figure");
     if (c.placeholder.parentNode) c.placeholder.parentNode.replaceChild(c.fig, c.placeholder);
     if (c.ui.root.parentNode) c.ui.root.parentNode.removeChild(c.ui.root);
     document.body.classList.remove("ex-cinema-on");
+    if (normalScale) root.style.setProperty("--ex-scale", normalScale);
+    else root.style.removeProperty("--ex-scale");
     cinema = null;
     if (legacyRecalc) legacyRecalc();
     post({ type: "atlas:cinema", action: "exit" });
@@ -1024,10 +1476,15 @@
     cinema.ui.capS.textContent = text.detail;
     cinema.ui.capB.style.display = text.title ? "" : "none";
     cinema.ui.capS.style.display = text.detail ? "" : "none";
+    if (cinema.ui.cap) cinema.ui.cap.scrollTop = 0;
     cinema.ui.count.textContent = (cinema.index + 1) + " / " + n;
     cinema.ui.fill.style.width = ((cinema.index + 1) / n * 100).toFixed(2) + "%";
     cinema.ui.prev.disabled = cinema.index === 0;
     cinema.ui.next.disabled = cinema.index === n - 1;
+    cinema.ui.stepBtns.forEach(function (b, idx) {
+      b.className = "ex-cinema-step" + (idx === cinema.index ? " is-on" : idx < cinema.index ? " is-done" : "");
+      b.setAttribute("aria-current", idx === cinema.index ? "true" : "false");
+    });
     if (cinema.playing) speakFrame(cinema.index);
   }
 
@@ -1040,6 +1497,7 @@
     cinema.speechDelay = 250;
     cinema.ui.retry.style.display = "none";
     updateToggle();
+    updateCinemaNav();
     showFrame(cinema.index);
   }
 
@@ -1068,6 +1526,7 @@
     cinema.finished = true;
     stopSpeech();
     updateToggle();
+    updateCinemaNav();
     cinema.ui.retry.style.display = "none";
     cinema.ui.status.textContent = t("ended");
   }
@@ -1081,6 +1540,7 @@
     cinema.liveFailures = 0;
     cinema.ui.retry.style.display = "none";
     showFrame(i);
+    updateCinemaNav();
     if (!cinema.playing) updateToggle();
   }
 
@@ -1338,6 +1798,10 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !document.body.classList.contains("ex-cinema-on")) post({ type: "atlas:close" });
   }, true);
+
+  function cleanupAudio() { stopSpeech(); stopInlineSpeech(); }
+  window.addEventListener("pagehide", cleanupAudio);
+  window.addEventListener("beforeunload", cleanupAudio);
 
 
   function init() {

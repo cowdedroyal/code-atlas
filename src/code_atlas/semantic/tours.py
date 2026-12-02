@@ -15,6 +15,7 @@ from .store import REGION_PREFIX, Semantic
 
 MAX_HOPS = 6
 FLOW_TYPES = {"calls", "instantiates", "references", "imports"}
+TOUR_MODES = {"flow", "architecture"}
 LIMITS = {"title": 60, "summary": 300, "text": 220}
 MIN_STEPS, MAX_STEPS = 2, 20
 
@@ -104,6 +105,16 @@ def check_tours(idx: Index, sem: Semantic, tour_ids, err, cards: dict[str, dict]
             for tid in sorted(tour_ids) if tid in sem.tours}
 
 
+def _step_exists(idx: Index, sem: Semantic, node: str, allow_region: bool) -> bool:
+    if node.startswith(REGION_PREFIX):
+        return allow_region and sem.region(node[len(REGION_PREFIX):]) is not None
+    return idx.exists(node)
+
+
+def _canonical_step(idx: Index, at: str) -> str:
+    return at if at.startswith(REGION_PREFIX) else idx.canonical(at)
+
+
 def tour_status(idx: Index, sem: Semantic, cards: dict[str, dict] | None = None) -> dict[str, dict]:
     """tour id → {"state": None | "stale" | "orphan" | "broken", "steps": [per-step state], "chains": [...]}.
 
@@ -116,15 +127,20 @@ def tour_status(idx: Index, sem: Semantic, cards: dict[str, dict] | None = None)
     out = {}
     for tid, t in sem.tours.items():
         problems: list[str] = []
+        allow_region = t.get("mode") == "architecture"
         steps = [dict(s) for s in t.get("steps", [])]
         states = []
         for s in steps:
-            node = idx.canonical(s.get("at", ""))
-            if not idx.exists(node):
+            raw_at = s.get("at", "")
+            node = _canonical_step(idx, raw_at) if isinstance(raw_at, str) else ""
+            if not node or not _step_exists(idx, sem, node, allow_region):
                 states.append("orphan")
                 continue
             s["at"] = node
-            states.append("stale" if s.get("anchor") and s["anchor"] != idx.anchor(node) else None)
+            if node.startswith(REGION_PREFIX):
+                states.append(None)
+            else:
+                states.append("stale" if s.get("anchor") and s["anchor"] != idx.anchor(node) else None)
         kinds: list[str] = []
         chains = check_tour(idx, sem, {**t, "steps": steps}, tid, lambda w, m: problems.append(m), regions_of, finder,
                             cards, kinds)
@@ -151,7 +167,13 @@ def tour_candidates(idx: Index, sem: Semantic, n: int = 5) -> list[str]:
 
 
 def _anchor_explains(idx: Index, regions_of: dict[str, set[str]], anchor: str, node: str) -> bool:
-    """Does a card anchored at `anchor` explain `node` (a step's file or symbol) — directly or by containment?"""
+    """Does a card anchored at `anchor` explain `node` (a step's region, file or symbol) — directly or by containment?"""
+    if node.startswith(REGION_PREFIX):
+        if anchor == node:
+            return True
+        if anchor.startswith(REGION_PREFIX):
+            return False
+        return node in regions_of.get(file_of(idx.canonical(anchor)), set())
     if anchor.startswith(REGION_PREFIX):
         return anchor in regions_of.get(file_of(node), set())
     a = idx.canonical(anchor)
@@ -162,12 +184,17 @@ def _anchor_explains(idx: Index, regions_of: dict[str, set[str]], anchor: str, n
 def check_tour(idx: Index, sem: Semantic, tour: dict, where: str, err, regions_of: dict[str, set[str]],
                finder: PathFinder, cards: dict[str, dict] | None = None, kinds: list[str] | None = None) -> list[list[str]]:
     """Report problems through err(where, msg); → the hop chain between each pair of steps. When `kinds` is given,
-    one code per problem is appended to it (title/summary/steps/step/text/card/link/relation), so callers classify
+    one code per problem is appended to it (mode/title/summary/steps/step/text/card/link/relation), so callers classify
     by cause instead of by wording."""
     def report(w, m, kind):
         if kinds is not None:
             kinds.append(kind)
         err(w, m)
+    mode = tour.get("mode") or "flow"
+    if mode not in TOUR_MODES:
+        report(where, f"`mode` {mode!r} must be one of {', '.join(sorted(TOUR_MODES))}", "mode")
+        mode = "flow"
+    is_arch = mode == "architecture"
     for k in ("title", "summary"):
         v = tour.get(k)
         if k == "title" and not v:
@@ -181,12 +208,13 @@ def check_tour(idx: Index, sem: Semantic, tour: dict, where: str, err, regions_o
     chains: list[list[str]] = []  # one per step: the hop chain from the earlier step it is reached from
     for i, s in enumerate(steps):
         w = f"{where}.steps[{i}]"
-        at = s.get("at") if isinstance(s, dict) else None
-        if not isinstance(at, str) or not idx.exists(idx.canonical(at)):
-            report(w, f"`at` {at!r} is not a file or symbol in the index", "step")
+        raw_at = s.get("at") if isinstance(s, dict) else None
+        at = _canonical_step(idx, raw_at) if isinstance(raw_at, str) else None
+        if not at or not _step_exists(idx, sem, at, is_arch):
+            expected = "a region, file or symbol" if is_arch else "a file or symbol"
+            report(w, f"`at` {raw_at!r} is not {expected} in the index", "step")
             chains.append([])
             continue
-        at = idx.canonical(at)
         s["at"] = at
         text = s.get("text")
         if not text:
@@ -204,22 +232,32 @@ def check_tour(idx: Index, sem: Semantic, tour: dict, where: str, err, regions_o
                     anchors = cards[card_id].get("anchors") or []
                     if not any(_anchor_explains(idx, regions_of, a, at) for a in anchors):
                         report(w, f"card {card_id!r} does not explain this step: its anchors are {anchors or 'none'}, "
-                               f"but the step is {at} — anchor the card on the step's symbol (or on the file that holds it)",
+                               f"but the step is {at} — anchor the card on the step's node (or its enclosing file/region)",
                                "card")
         # earlier steps, nearest first: a flow often returns to an orchestrator before the next call
-        earlier = [x["at"] for x in reversed(steps[:i]) if isinstance(x, dict) and idx.exists(x.get("at", ""))]
+        earlier = [x["at"] for x in reversed(steps[:i])
+                   if isinstance(x, dict) and isinstance(x.get("at"), str) and _step_exists(idx, sem, x["at"], is_arch)]
         if i == 0 or not earlier:
             chains.append([])
             continue
         rel_id = s.get("via_relation")
         if rel_id:
             rel = sem.relations.get(rel_id)
-            src = next((e for e in earlier if rel and relation_covers(idx, regions_of, rel["src"], e)), None)
+            src = next((e for e in earlier if rel and (e == rel["src"] if e.startswith(REGION_PREFIX) else relation_covers(idx, regions_of, rel["src"], e))), None)
+            dst_ok = bool(rel and (at == rel["dst"] if at.startswith(REGION_PREFIX) else relation_covers(idx, regions_of, rel["dst"], at)))
             if rel is None:
                 report(w, f"via_relation {rel_id!r} does not exist", "relation-missing")
-            elif src is None or not relation_covers(idx, regions_of, rel["dst"], at):
+            elif src is None or not dst_ok:
                 report(w, f"relation {rel_id} ({rel['src']} → {rel['dst']}) does not connect an earlier step to {at}", "relation")
             chains.append([src or earlier[0], at])
+            continue
+        if is_arch:
+            # Architecture tours connect design stages conceptually; still reuse a call chain when both ends are code.
+            chain = None
+            if not at.startswith(REGION_PREFIX):
+                code_earlier = [e for e in earlier if not e.startswith(REGION_PREFIX)]
+                chain = next((c for c in (finder.path(e, at) for e in code_earlier) if c), None)
+            chains.append(chain or [earlier[0], at])
             continue
         chain = next((c for c in (finder.path(e, at) for e in earlier) if c), None)
         if chain is None:

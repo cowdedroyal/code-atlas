@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { focusedRegionEdges, refAtLevel, regionAtPoint, relationTouchesNode, visibleFiles } from "../src/visibility.ts";
+import { focusedRegionEdges, placeFileLabels, refAtLevel, regionAtPoint, relationTouchesNode, visibleFiles } from "../src/visibility.ts";
 
 const graph = {
   regions: [{ parent: null, box: [0, 0, 1000, 1000] }, { parent: 0, box: [0, 0, 300, 300] }],
@@ -77,4 +77,44 @@ test("L0 center clicks resolve the innermost region even when an edge overlays i
   assert.equal(regionAtPoint(graph, [200, 200]), 1);
   assert.equal(regionAtPoint(graph, [70, 70]), 2);
   assert.equal(regionAtPoint(graph, [800, 800]), null);
+});
+
+test("L2 lock zoom-out culls overlapping filenames instead of piling up negative-width rects", () => {
+  // 40 tightly packed files in a 400x200 area, zoomed way out at scale = 0.08 (each box is only 4.8px wide < 10px).
+  const files = [];
+  for (let i = 0; i < 40; i++) {
+    files.push({
+      id: `src/module_${i}/long_filename_${i}.py`,
+      region: 1,
+      rank: i === 25 ? 0.99 : 0.1 + (i % 5) * 0.05,
+      entry: i === 25,
+      box: [(i % 8) * 70, Math.floor(i / 8) * 50, 60, 40],
+    });
+  }
+  const g = { regions: [{ parent: null, box: [0, 0, 1000, 1000] }, { parent: 0, box: [0, 0, 600, 300] }], files };
+  const placed = [];
+  const fits = (r) => {
+    if (r[2] <= 0 || r[3] <= 0) return false;
+    for (const q of placed) {
+      if (r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1]) return false;
+    }
+    placed.push(r);
+    return true;
+  };
+  const labels = placeFileLabels(
+    g, [0, 0, 1000, 1000], 0.08, 0.75,
+    files.map((_, i) => i), [], files.map(() => 300),
+    { level: 2, zoom: 1 }, null, fits,
+  );
+  // Must keep the highest-rank entry file (#25), reject most overlapping neighbors, and have zero pairwise overlap.
+  assert(labels.length >= 1 && labels.length <= 6, `expected sparse non-overlapping labels, got ${labels.length}`);
+  assert.equal(labels[0].i, 25);
+  for (let a = 0; a < labels.length; a++) {
+    assert(labels[a].rect[2] > 20, "collision rect width must reflect true rendered text width");
+    for (let b = a + 1; b < labels.length; b++) {
+      const ra = labels[a].rect, rb = labels[b].rect;
+      const overlaps = ra[0] < rb[0] + rb[2] && ra[0] + ra[2] > rb[0] && ra[1] < rb[1] + rb[3] && ra[1] + ra[3] > rb[1];
+      assert(!overlaps, `labels ${a} and ${b} must not overlap`);
+    }
+  }
 });

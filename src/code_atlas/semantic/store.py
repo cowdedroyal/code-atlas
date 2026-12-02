@@ -270,7 +270,7 @@ def save(repo: Path, sem: Semantic) -> None:
             if f.stem not in sem.tours:
                 _unlink(f)
         for tid, t in sem.tours.items():
-            body = {k: t[k] for k in ("id", "title", "summary", "run", "at") if t.get(k) is not None}
+            body = {k: t[k] for k in ("id", "mode", "title", "summary", "run", "at") if t.get(k) is not None}
             body["steps"] = [{k: s[k] for k in ("at", "text", "via_relation", "anchor", "card") if s.get(k) is not None}
                              for s in t.get("steps", [])]
             header = "# A guided tour through the code. Written via `codeatlas apply`.\n"
